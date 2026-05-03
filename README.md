@@ -1,37 +1,29 @@
-# myWeb
+# 🌸 Sans — 日漫风多媒体展示网站
 
-#### 介绍
-第一次完整的项目尝试
+基于 Flask 的日漫风格多媒体展示平台，支持动画画廊、日志系统、动态背景、樱花特效与管理员后台。
 
-#### 软件架构
-软件架构说明
+---
 
+## ✨ 功能特性
 
-#### 安装教程
+- **主导航页**：对称跳转按钮 + 日志卡片流（无限滚动、懒加载浮现）
+- **动画展示页**：网格卡片、悬停详情、无限滚动加载
+- **日志系统**：支持封面裁剪、详情阅读、管理员统一管理
+- **动态背景**：主背景 + 随机分布小背景（图片/MP4视频），多层视差景深
+- **社交入口**：B站 / 抖音 / 小红书 / 知乎 / 微博透明图标跳转
+- **关于我页面**：可编辑文字，社交链接
+- **樱花飘落**：真实画风花瓣，不规则轨迹
+- **管理员后台**（`/manager`）：密码保护，可视化背景选择、编辑“关于我”、管理日志
+- **全站动效**：卡片果冻点击、入场动画、粘滞滚动、背景模糊渐变
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+---
 
-#### 使用说明
+## 🛠 技术栈
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- **后端**：Python 3.8+ / Flask
+- **前端**：原生 JavaScript + CSS3 动画
+- **数据存储**：JSON 文件（日志、配置）
+- **部署**：Gunicorn（生产） / Flask 开发服务器
 
-#### 参与贡献
+---
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
-
-
-#### 特技
-
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
