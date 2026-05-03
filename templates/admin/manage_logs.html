@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body_class %}page-admin{% endblock %}
+{% block content %}
+<div class="admin-dashboard">
+    <h2>📋 管理日志</h2>
+    {% if logs %}
+    <table style="width:100%; border-collapse: collapse; margin-top:20px;">
+        <tr style="border-bottom:2px solid #ffb6c1;">
+            <th style="padding:10px;">ID</th>
+            <th style="padding:10px;">标题</th>
+            <th style="padding:10px;">日期</th>
+            <th style="padding:10px;">操作</th>
+        </tr>
+        {% for log in logs %}
+        <tr style="border-bottom:1px dashed #ffb6c1;">
+            <td style="padding:10px;">{{ log.id }}</td>
+            <td style="padding:10px;">{{ log.title }}</td>
+            <td style="padding:10px;">{{ log.date }}</td>
+            <td style="padding:10px;">
+                <form method="POST" action="{{ url_for('admin.delete_log', log_id=log.id) }}" style="display:inline;">
+                    <button type="submit" onclick="return confirm('确定删除吗？')" style="background:#ff6b6b; color:white; border:none; padding:5px 15px; border-radius:20px; cursor:pointer;">删除</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>暂无日志</p>
+    {% endif %}
+    <a href="{{ url_for('admin.dashboard') }}">← 返回管理面板</a>
+</div>
+{% endblock %}

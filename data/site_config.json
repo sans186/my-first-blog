@@ -1,0 +1,44 @@
+{
+  "main_bg": "images/secondary8.png",
+  "secondary_bgs": [
+    "videos/secondary1.mp4",
+    "videos/secondary2.mp4",
+    "images/main.png"
+  ],
+  "about_text": "还 有 救 。 。",
+  "effects": {
+    "meteor": true,
+    "sakura": true,
+    "rain": true,
+    "snow": true,
+    "weather_mode": "probability",
+    "rain_params": {
+      "max_daily_hours": 2.5,
+      "min_duration_min": 15,
+      "max_duration_min": 90,
+      "probability_of_day": 0.4,
+      "drop_min_size": 0.8,
+      "drop_max_size": 2.2,
+      "card_drop_max": 8,
+      "levels": [
+        "storm"
+      ]
+    },
+    "snow_params": {
+      "max_daily_hours": 3.0,
+      "min_duration_min": 20,
+      "max_duration_min": 120,
+      "probability_of_day": 0.35,
+      "flake_min_size": 3.0,
+      "flake_max_size": 8.0,
+      "card_snow_max_thickness": 15,
+      "levels": [
+        "blizzard"
+      ]
+    },
+    "probability_trigger": 1.0,
+    "rain_level": "light",
+    "snow_level": "light",
+    "weather_probability": 0.2
+  }
+}

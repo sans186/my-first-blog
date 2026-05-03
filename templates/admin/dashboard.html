@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body_class %}page-admin{% endblock %}
+{% block content %}
+<div class="admin-dashboard">
+    <h1>管理面板</h1>
+    <ul>
+        <li><a href="{{ url_for('admin.edit_about') }}">编辑“关于我”文字</a></li>
+        <li><a href="{{ url_for('admin.bg_manager') }}">管理背景图片</a></li>
+        <li><a href="{{ url_for('log.new_log') }}">新建日志</a></li>
+        <li><a href="{{ url_for('admin.logout') }}">退出登录</a></li>
+        <li><a href="{{ url_for('admin.manage_logs') }}">管理日志</a></li>
+        <li><a href="{{ url_for('admin.effects') }}">特效设置</a></li>
+        <li><a href="\">回到首页</a></li>
+    </ul>
+</div>
+{% endblock %}

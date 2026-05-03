@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body_class %}page-admin{% endblock %}
+{% block content %}
+<div class="admin-form-container">
+    <h2>编辑“关于我”文字</h2>
+    <form method="POST">
+        <textarea name="about_text" rows="8">{{ about_text }}</textarea>
+        <button type="submit">保存</button>
+    </form>
+</div>
+{% endblock %}

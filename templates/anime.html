@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body_class %}page-anime{% endblock %}
+
+{% block extra_css %}
+<style>
+    .anime-page-wrapper {
+        width: 60vw;
+        margin: 80px auto 0;
+    }
+    .section-title {
+        font-size: 24px;
+        color: #c71585;
+        margin-bottom: 20px;
+        padding-left: 10px;
+        border-left: 4px solid #ff6fa7;
+    }
+    .anime-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+        padding-bottom: 40px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="anime-page-wrapper">
+<!--    <h2 class="section-title">看过的动画</h2>-->
+    <div class="anime-grid" id="anime-grid">
+        <!-- 卡片由 anime.js 动态加载 -->
+    </div>
+    <div id="loading-spinner" style="text-align:center; padding:20px; display:none; color:#ff6fa7;">
+        🌸 正在加载...
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/anime.js') }}"></script>
+{% endblock %}

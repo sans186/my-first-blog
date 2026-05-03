@@ -1,0 +1,545 @@
+{% extends "base.html" %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ==================== 整体布局 ==================== */
+    .admin-bg-manager {
+        max-width: 1200px;
+        margin: 60px auto 50px;
+        background: rgba(255,255,255,0.94);
+        border-radius: 30px;
+        padding: 30px;
+        box-shadow: 0 20px 40px rgba(255,105,180,0.12);
+    }
+    .admin-bg-manager h2 {
+        text-align: center;
+        color: #c71585;
+        font-size: 28px;
+        margin-bottom: 5px;
+    }
+    .global-hint {
+        text-align: center;
+        color: #888;
+        font-size: 14px;
+        margin-bottom: 25px;
+    }
+    .two-columns {
+        display: flex;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+    .column {
+        flex: 1 1 400px;
+        background: #fff8fa;
+        border-radius: 20px;
+        padding: 20px;
+    }
+    .column h3 {
+        color: #c71585;
+        font-size: 22px;
+        border-bottom: 2px dashed #ffb6c1;
+        padding-bottom: 8px;
+        margin-bottom: 15px;
+    }
+    .section {
+        margin-bottom: 25px;
+    }
+    .section h4 {
+        color: #c71585;
+        margin: 10px 0;
+    }
+    .image-select {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 10px 0;
+    }
+    /* ==================== 卡片 ==================== */
+    .bg-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #ffffff;
+        border: 2px solid #ffd9e6;
+        border-radius: 15px;
+        padding: 8px 8px 5px;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 120px;
+        box-shadow: 0 2px 6px rgba(255,105,180,0.08);
+        position: relative;
+    }
+    .bg-card:hover {
+        border-color: #ffb6c1;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(255,105,180,0.15);
+    }
+    .bg-card input[type="radio"],
+    .bg-card input[type="checkbox"] {
+        display: none;
+    }
+    .bg-card.selected {
+        border-color: #ff6fa7;
+        background: #ffe4ec;
+        box-shadow: 0 0 0 3px rgba(255,111,167,0.3);
+    }
+    .preview {
+        width: 100px;
+        height: 75px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffe4e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 5px;
+        pointer-events: none;
+    }
+    .preview img, .preview video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .file-name {
+        font-size: 11px;
+        color: #555;
+        text-align: center;
+        word-break: break-all;
+    }
+
+    /* 拖拽状态 */
+    .bg-card[draggable="true"] {
+        cursor: grab;
+    }
+    .bg-card.dragging {
+        opacity: 0.4;
+    }
+    .bg-card.drag-over {
+        border-color: #ff6fa7 !important;
+        background: #ffe4ec !important;
+        box-shadow: 0 0 0 4px rgba(255,111,167,0.5);
+        transform: scale(1.03);
+    }
+
+    /* 删除区域 */
+    .delete-zone {
+        margin-top: 30px;
+        padding: 20px;
+        border: 3px dashed #ff6b6b;
+        border-radius: 20px;
+        background: #fff0f0;
+        text-align: center;
+        color: #ff6b6b;
+        font-weight: bold;
+        font-size: 18px;
+        transition: background 0.2s;
+    }
+    .delete-zone.drag-over {
+        background: #ffe0e0;
+        border-style: solid;
+    }
+
+    /* 上传区域 */
+    .upload-section {
+        margin: 30px 0;
+        padding: 20px;
+        background: #fff0f5;
+        border-radius: 20px;
+        border: 2px dashed #ffb6c1;
+    }
+    .upload-area {
+        position: relative;
+    }
+    .upload-area input[type="file"] {
+        opacity: 0;
+        width: 100%;
+        height: 60px;
+        position: absolute;
+        top: 0; left: 0;
+        cursor: pointer;
+    }
+    .upload-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 60px;
+        border: 2px dashed #ffb6c1;
+        border-radius: 15px;
+        background: #fff8fa;
+        color: #999;
+        font-size: 16px;
+    }
+    .upload-status {
+        margin-top: 10px;
+        font-size: 14px;
+        color: #333;
+    }
+
+    .save-btn {
+        display: block;
+        width: 100%;
+        max-width: 300px;
+        margin: 30px auto 0;
+        padding: 14px;
+        background: #ff6fa7;
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        border: none;
+        border-radius: 40px;
+        cursor: pointer;
+        letter-spacing: 2px;
+    }
+    .save-btn:hover {
+        background: #ff85b3;
+    }
+    .back-link {
+        display: block;
+        text-align: center;
+        margin-top: 20px;
+        color: #c71585;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-bg-manager">
+    <h2>🎨 背景资源管理</h2>
+    <p class="global-hint">
+        ⚡️ 拖拽<strong>小背景卡片</strong>到<strong>主背景卡片</strong>上可交换（同类型）<br>
+        🗑️ 拖拽到下方「删除区域」可删除小背景<br>
+        📌 图片与视频总共最多选择 <strong>10 个</strong>小背景
+    </p>
+
+    <form method="POST" id="bg-form">
+        <div class="two-columns">
+            <!-- ========== 左侧：PNG ========== -->
+            <div class="column" id="png-column">
+                <h3>🖼️ PNG 图片</h3>
+                <div class="section">
+                    <h4>🌟 主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-png">{{ current_main.split('/')[-1] if current_main.endswith('.png') else '无' }}</strong>)</span></h4>
+                    <div class="image-select" id="main-png-list">
+                        {% for img in main_pngs %}
+                        <label class="bg-card main-card" data-type="main" data-file="{{ img }}">
+                            <input type="radio" name="main_bg" value="{{ img }}" {% if current_main == img %}checked{% endif %}>
+                            <div class="preview">
+                                <img src="{{ url_for('static', filename=img) }}" alt="">
+                            </div>
+                            <span class="file-name">{{ img.split('/')[-1] }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="section">
+                    <h4>🖼️ 小背景 (拖拽可交换)</h4>
+                    <div class="image-select" id="secondary-png-list">
+                        {% for img in secondary_pngs %}
+                        <label class="bg-card secondary-card" draggable="true" data-type="secondary" data-file="{{ img }}">
+                            <input type="checkbox" name="secondary_bgs" value="{{ img }}" {% if img in current_secondary %}checked{% endif %}>
+                            <div class="preview">
+                                <img src="{{ url_for('static', filename=img) }}" alt="">
+                            </div>
+                            <span class="file-name">{{ img.split('/')[-1] }}</span>
+                        </label>
+                        {% endfor %}
+                        {% if secondary_pngs|length == 0 %}
+                        <p style="color:#999; width:100%;">暂无图片小背景</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== 右侧：MP4 ========== -->
+            <div class="column" id="mp4-column">
+                <h3>🎬 MP4 视频</h3>
+                <div class="section">
+                    <h4>🌟 主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-mp4">{{ current_main.split('/')[-1] if current_main.endswith('.mp4') else '无' }}</strong>)</span></h4>
+                    <div class="image-select" id="main-mp4-list">
+                        {% for img in main_mp4s %}
+                        <label class="bg-card main-card" data-type="main" data-file="{{ img }}">
+                            <input type="radio" name="main_bg" value="{{ img }}" {% if current_main == img %}checked{% endif %}>
+                            <div class="preview">
+                                <video src="{{ url_for('static', filename=img) }}" muted preload="metadata" loop playsinline></video>
+                            </div>
+                            <span class="file-name">{{ img.split('/')[-1] }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="section">
+                    <h4>🎬 小背景 (拖拽可交换)</h4>
+                    <div class="image-select" id="secondary-mp4-list">
+                        {% for img in secondary_mp4s %}
+                        <label class="bg-card secondary-card" draggable="true" data-type="secondary" data-file="{{ img }}">
+                            <input type="checkbox" name="secondary_bgs" value="{{ img }}" {% if img in current_secondary %}checked{% endif %}>
+                            <div class="preview">
+                                <video src="{{ url_for('static', filename=img) }}" muted preload="metadata" loop playsinline></video>
+                            </div>
+                            <span class="file-name">{{ img.split('/')[-1] }}</span>
+                        </label>
+                        {% endfor %}
+                        {% if secondary_mp4s|length == 0 %}
+                        <p style="color:#999; width:100%;">暂无视频小背景</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="save-btn">💾 保存选择</button>
+    </form>
+
+    <!-- 删除区域 -->
+    <div class="delete-zone" id="delete-zone">
+        🗑️ 拖拽小背景卡片到此处删除 (主背景不可删)
+    </div>
+
+    <!-- 上传区域 -->
+    <div class="upload-section">
+        <h4>📤 上传新小背景（自动编号）</h4>
+        <div class="upload-area">
+            <input type="file" id="upload-input" multiple accept=".png,.mp4">
+            <div class="upload-placeholder">点击或拖拽文件到这里（支持多选）</div>
+        </div>
+        <div class="upload-status" id="upload-status"></div>
+    </div>
+
+    <a href="{{ url_for('admin.dashboard') }}" class="back-link">← 返回管理面板</a>
+</div>
+
+<script>
+// ==================== 辅助函数 ====================
+function getExt(file) { return file.split('.').pop().toLowerCase(); }
+
+// 清除所有拖拽高亮
+function clearAllDragOver() {
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+// 更新卡片显示内容
+function updateCardDisplay(card) {
+    const file = card.dataset.file;
+    const preview = card.querySelector('.preview');
+    const nameSpan = card.querySelector('.file-name');
+    const isVideo = file.endsWith('.mp4');
+    preview.innerHTML = '';
+    if (isVideo) {
+        const video = document.createElement('video');
+        video.src = '/static/' + file;
+        video.muted = true;
+        video.preload = 'metadata';
+        video.loop = true;
+        video.playsInline = true;
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.style.objectFit = 'cover';
+        preview.appendChild(video);
+    } else {
+        const img = document.createElement('img');
+        img.src = '/static/' + file;
+        img.alt = '';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        preview.appendChild(img);
+    }
+    nameSpan.textContent = file.split('/').pop();
+}
+
+// 更新“当前主背景”标题
+function updateCurrentMainTitle(newMainFile) {
+    const ext = newMainFile.split('.').pop();
+    if (ext === 'png') {
+        document.getElementById('current-main-png').textContent = newMainFile.split('/').pop();
+        document.getElementById('current-main-mp4').textContent = '无';
+    } else if (ext === 'mp4') {
+        document.getElementById('current-main-mp4').textContent = newMainFile.split('/').pop();
+        document.getElementById('current-main-png').textContent = '无';
+    }
+}
+
+// ==================== AJAX 交换（动态 DOM） ====================
+async function swapBackground(mainFile, secondaryFile, mainCardEl, secondaryCardEl) {
+    try {
+        const resp = await fetch('/manager/swap_bg', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({main_file: mainFile, secondary_file: secondaryFile})
+        });
+        const data = await resp.json();
+        if (data.success) {
+            // 交换 data-file
+            mainCardEl.dataset.file = secondaryFile;
+            secondaryCardEl.dataset.file = mainFile;
+
+            // 更新预览图/视频
+            updateCardDisplay(mainCardEl);
+            updateCardDisplay(secondaryCardEl);
+
+            // 更新内部 input 的 value
+            mainCardEl.querySelector('input[name="main_bg"]').value = secondaryFile;
+            // 主背景单选按钮自动选中（我们手动触发 checked）
+            mainCardEl.querySelector('input[name="main_bg"]').checked = true;
+            secondaryCardEl.querySelector('input[name="secondary_bgs"]').value = mainFile;
+
+            // 确保交换后的小背景复选框为选中状态（因为原 main 文件现在成了小背景）
+            const secCheckbox = secondaryCardEl.querySelector('input[name="secondary_bgs"]');
+            secCheckbox.checked = true;
+            secondaryCardEl.classList.add('selected');
+
+            // 更新当前主背景显示文字
+            updateCurrentMainTitle(secondaryFile);
+
+            alert('交换成功！');
+        } else {
+            alert('交换失败：' + data.error);
+        }
+    } catch (err) {
+        alert('请求错误：' + err.message);
+    }
+}
+
+// ==================== AJAX 删除（动态移除卡片） ====================
+async function deleteSecondary(file, cardEl) {
+    if (!confirm(`确定要删除 ${file.split('/').pop()} 吗？`)) return;
+    try {
+        const resp = await fetch('/manager/delete_secondary', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({file_path: file})
+        });
+        const data = await resp.json();
+        if (data.success) {
+            cardEl.remove();
+            alert('已删除！');
+        } else {
+            alert(data.error);
+        }
+    } catch (err) {
+        alert('请求错误：' + err.message);
+    }
+}
+
+// ==================== 拖拽事件绑定 ====================
+(function() {
+    const secondaryCards = document.querySelectorAll('.secondary-card');
+    const mainCards = document.querySelectorAll('.main-card');
+    const deleteZone = document.getElementById('delete-zone');
+
+    // 小背景拖拽开始
+    secondaryCards.forEach(card => {
+        card.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', this.dataset.file);
+            this.classList.add('dragging');
+        });
+        card.addEventListener('dragend', function() {
+            this.classList.remove('dragging');
+            clearAllDragOver();
+        });
+    });
+
+    // 主背景作为放置目标
+    mainCards.forEach(card => {
+        card.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            const draggedCard = document.querySelector('.secondary-card.dragging');
+            if (!draggedCard) return;
+            if (getExt(draggedCard.dataset.file) === getExt(this.dataset.file)) {
+                this.classList.add('drag-over');
+                e.dataTransfer.dropEffect = 'move';
+            } else {
+                e.dataTransfer.dropEffect = 'none';
+            }
+        });
+        card.addEventListener('dragleave', function() {
+            this.classList.remove('drag-over');
+        });
+        card.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            const draggedCard = document.querySelector('.secondary-card.dragging');
+            if (!draggedCard) return;
+            const secondaryFile = draggedCard.dataset.file;
+            const mainFile = this.dataset.file;
+            if (getExt(secondaryFile) !== getExt(mainFile)) return;
+            swapBackground(mainFile, secondaryFile, this, draggedCard);
+        });
+    });
+
+    // 删除区域
+    deleteZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        if (document.querySelector('.secondary-card.dragging')) {
+            this.classList.add('drag-over');
+            e.dataTransfer.dropEffect = 'move';
+        }
+    });
+    deleteZone.addEventListener('dragleave', function() {
+        this.classList.remove('drag-over');
+    });
+    deleteZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+        const draggedCard = document.querySelector('.secondary-card.dragging');
+        if (!draggedCard) return;
+        const file = draggedCard.dataset.file;
+        deleteSecondary(file, draggedCard);
+    });
+
+    // 防止拖放到无效区域时浏览器打开文件
+    document.addEventListener('dragover', function(e) {
+        if (!e.target.closest('.main-card, #delete-zone')) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('drop', function(e) {
+        if (!e.target.closest('.main-card, #delete-zone')) {
+            e.preventDefault();
+        }
+    });
+
+    // 初始化复选框选中样式
+    document.querySelectorAll('.secondary-card input[type="checkbox"]').forEach(input => {
+        if (input.checked) input.closest('.bg-card').classList.add('selected');
+        input.addEventListener('change', function() {
+            if (this.checked) this.closest('.bg-card').classList.add('selected');
+            else this.closest('.bg-card').classList.remove('selected');
+        });
+    });
+
+    // 表单提交前检查总数
+    document.getElementById('bg-form').addEventListener('submit', function(e) {
+        const checked = document.querySelectorAll('input[name="secondary_bgs"]:checked');
+        if (checked.length > 10) {
+            e.preventDefault();
+            alert(`最多选择10个小背景，当前选中了 ${checked.length} 个。`);
+        }
+    });
+})();
+
+// ==================== 上传逻辑（仍用刷新） ====================
+document.getElementById('upload-input').addEventListener('change', async function(e) {
+    const files = e.target.files;
+    if (!files.length) return;
+    const status = document.getElementById('upload-status');
+    status.textContent = '正在上传...';
+    const formData = new FormData();
+    for (let file of files) formData.append('files', file);
+    try {
+        const resp = await fetch('/manager/upload_secondary', { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (data.success) {
+            status.innerHTML = '✅ 上传成功！新增：<br>' + data.new_files.join('<br>');
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            status.textContent = '❌ 失败：' + data.error;
+        }
+    } catch (err) {
+        status.textContent = '❌ 请求错误：' + err.message;
+    }
+});
+</script>
+{% endblock %}

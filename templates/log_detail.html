@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block body_class %}page-detail{% endblock %}
+
+{% block content %}
+<div class="detail-container">
+    <a href="{{ url_for('main.home') }}" class="back-link">← 返回</a>
+    <article class="detail-card">
+        <div class="detail-cover">
+            {% if log.cover %}
+            <img src="{{ url_for('static', filename='logs/uploads/' + log.cover) }}" alt="封面" style="object-position: {{ log.cover_position | default('center') }};">
+            {% else %}
+            <div class="no-cover-large">🌸</div>
+            {% endif %}
+        </div>
+        <div class="detail-body">
+            <h1 class="detail-title">{{ log.title }}</h1>
+            <div class="detail-meta">
+                <span>🕒 {{ log.created_time }}</span>
+            </div>
+            <div class="detail-content">
+                {{ log.content }}
+            </div>
+        </div>
+    </article>
+</div>
+
+<!-- 自定义确认对话框（放在 body 末尾，由 base.html 或此处插入均可） -->
+<div id="custom-confirm-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <p>确定要删除这篇日志吗？</p>
+        <div class="modal-buttons">
+            <button class="confirm-yes">确认删除</button>
+            <button class="confirm-no">取消</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}特效设置 - 管理{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+{% block content %}
+<div class="admin-form-container">
+  <h1>特效开关与天气</h1>
+  <form method="POST">
+    <h2>基础特效</h2>
+    <div class="form-group">
+      <label><input type="checkbox" name="meteor" {% if effects.meteor %}checked{% endif %}> 流星</label>
+    </div>
+    <div class="form-group">
+      <label><input type="checkbox" name="sakura" {% if effects.sakura %}checked{% endif %}> 樱花</label>
+    </div>
+    <div class="form-group">
+      <label><input type="checkbox" name="rain" {% if effects.rain %}checked{% endif %}> 雨</label>
+    </div>
+    <div class="form-group">
+      <label><input type="checkbox" name="snow" {% if effects.snow %}checked{% endif %}> 雪</label>
+    </div>
+
+    <h2>天气强度</h2>
+    <div class="form-group">
+      <label>雨强度：
+        <select name="rain_level">
+          <option value="light" {% if effects.rain_level == 'light' %}selected{% endif %}>小雨</option>
+          <option value="heavy" {% if effects.rain_level == 'heavy' %}selected{% endif %}>大雨</option>
+        </select>
+      </label>
+    </div>
+    <div class="form-group">
+      <label>雪强度：
+        <select name="snow_level">
+          <option value="light" {% if effects.snow_level == 'light' %}selected{% endif %}>小雪</option>
+          <option value="heavy" {% if effects.snow_level == 'heavy' %}selected{% endif %}>大雪</option>
+        </select>
+      </label>
+    </div>
+
+    <h2>触发概率</h2>
+    <div class="form-group">
+      <label>每次访问触发天气的概率 (0~1)：
+        <input type="number" step="0.01" min="0" max="1" name="weather_probability" value="{{ effects.weather_probability }}">
+      </label>
+      <p style="color:#888;">触发后随机选择雨或雪（若两者均开启），持续 10~30 分钟。</p>
+    </div>
+
+    <button type="submit" class="submit-btn">保存设置</button>
+  </form>
+    <a href="/manager" class="save-btn">回到控制台</a>
+</div>
+{% endblock %}
