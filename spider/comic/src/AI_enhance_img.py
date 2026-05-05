@@ -9,7 +9,7 @@ import uuid
 # ======================== 配置区 ========================
 target_root = Path(__file__).parent.parent.parent.parent / "info_container_hd"
 source_root = Path(__file__).parent.parent / "info_container"
-TOOL_PATH = r"\realesrgan-ncnn-vulkan-20220424-windows\realesrgan-ncnn-vulkan.exe"
+TOOL_PATH = Path(__file__).parent.parent / r"realesrgan-ncnn-vulkan-20220424-windows\realesrgan-ncnn-vulkan.exe"
 SCALE = 2
 MODEL = "realesr-animevideov3"
 OUTPUT_FORMAT = "jpg"

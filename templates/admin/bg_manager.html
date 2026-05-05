@@ -207,20 +207,20 @@
 
 {% block content %}
 <div class="admin-bg-manager">
-    <h2>🎨 背景资源管理</h2>
+    <h2>背景资源管理</h2>
     <p class="global-hint">
-        ⚡️ 拖拽<strong>小背景卡片</strong>到<strong>主背景卡片</strong>上可交换（同类型）<br>
-        🗑️ 拖拽到下方「删除区域」可删除小背景<br>
-        📌 图片与视频总共最多选择 <strong>10 个</strong>小背景
+        拖拽<strong>小背景卡片</strong>到<strong>主背景卡片</strong>上可交换（同类型）<br>
+        拖拽到下方「删除区域」可删除小背景<br>
+        图片与视频总共最多选择 <strong>10 个</strong>小背景
     </p>
 
     <form method="POST" id="bg-form">
         <div class="two-columns">
             <!-- ========== 左侧：PNG ========== -->
             <div class="column" id="png-column">
-                <h3>🖼️ PNG 图片</h3>
+                <h3>PNG 图片</h3>
                 <div class="section">
-                    <h4>🌟 主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-png">{{ current_main.split('/')[-1] if current_main.endswith('.png') else '无' }}</strong>)</span></h4>
+                    <h4>主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-png">{{ current_main.split('/')[-1] if current_main.endswith('.png') else '无' }}</strong>)</span></h4>
                     <div class="image-select" id="main-png-list">
                         {% for img in main_pngs %}
                         <label class="bg-card main-card" data-type="main" data-file="{{ img }}">
@@ -234,7 +234,7 @@
                     </div>
                 </div>
                 <div class="section">
-                    <h4>🖼️ 小背景 (拖拽可交换)</h4>
+                    <h4>小背景 (拖拽可交换)</h4>
                     <div class="image-select" id="secondary-png-list">
                         {% for img in secondary_pngs %}
                         <label class="bg-card secondary-card" draggable="true" data-type="secondary" data-file="{{ img }}">
@@ -254,9 +254,9 @@
 
             <!-- ========== 右侧：MP4 ========== -->
             <div class="column" id="mp4-column">
-                <h3>🎬 MP4 视频</h3>
+                <h3>MP4 视频</h3>
                 <div class="section">
-                    <h4>🌟 主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-mp4">{{ current_main.split('/')[-1] if current_main.endswith('.mp4') else '无' }}</strong>)</span></h4>
+                    <h4>主背景 <span style="font-weight:normal; font-size:14px;">(当前：<strong id="current-main-mp4">{{ current_main.split('/')[-1] if current_main.endswith('.mp4') else '无' }}</strong>)</span></h4>
                     <div class="image-select" id="main-mp4-list">
                         {% for img in main_mp4s %}
                         <label class="bg-card main-card" data-type="main" data-file="{{ img }}">
@@ -270,7 +270,7 @@
                     </div>
                 </div>
                 <div class="section">
-                    <h4>🎬 小背景 (拖拽可交换)</h4>
+                    <h4>小背景 (拖拽可交换)</h4>
                     <div class="image-select" id="secondary-mp4-list">
                         {% for img in secondary_mp4s %}
                         <label class="bg-card secondary-card" draggable="true" data-type="secondary" data-file="{{ img }}">
@@ -289,17 +289,17 @@
             </div>
         </div>
 
-        <button type="submit" class="save-btn">💾 保存选择</button>
+        <button type="submit" class="save-btn">保存选择</button>
     </form>
 
     <!-- 删除区域 -->
     <div class="delete-zone" id="delete-zone">
-        🗑️ 拖拽小背景卡片到此处删除 (主背景不可删)
+        拖拽小背景卡片到此处删除 (主背景不可删)
     </div>
 
     <!-- 上传区域 -->
     <div class="upload-section">
-        <h4>📤 上传新小背景（自动编号）</h4>
+        <h4>上传新小背景（自动编号）</h4>
         <div class="upload-area">
             <input type="file" id="upload-input" multiple accept=".png,.mp4">
             <div class="upload-placeholder">点击或拖拽文件到这里（支持多选）</div>

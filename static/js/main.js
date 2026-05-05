@@ -92,99 +92,169 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ========== 樱花特效（物理模拟，温柔飘落 - 右上到左下） ==========
+    // ========== 樱花特效（全屏飘落 + 完全参数化） ==========
     if (window.EFFECTS_CONFIG.sakura !== false) {
         const sakuraContainer = document.getElementById('sakura-container');
-        if (sakuraContainer) {
-            const SAKURA_DENSITY = 1.5;
-            const SPEED_FACTOR = 0.01;
+        if (!sakuraContainer) return;
 
-            const BASE_PETAL_COUNT = 20;
-            const gravity = 0.15 * SPEED_FACTOR;
-            const airResistance = 0.999;
-            const spinSpeed = 0.3 * SPEED_FACTOR;
+        /* ==========================================
+           🌸 可调参数 – 修改下面的数字即可改变特效
+           ========================================== */
+        const CONFIG = {
+            // —— 花瓣尺寸 ——
+            petalMinSize: 8,          // 最小花瓣宽度 (px)
+            petalMaxSize: 25,         // 最大花瓣宽度 (px)
 
-            const MAX_PETALS = Math.round(BASE_PETAL_COUNT * SAKURA_DENSITY * 1.5);
-            const petals = [];
+            // —— 透明度 ——
+            petalMinOpacity: 0.6,     // 最小透明度
+            petalMaxOpacity: 0.95,    // 最大透明度
 
-            class SakuraPetal {
-                constructor(img, x, y, vx, vy, size) {
-                    this.el = img;
-                    this.x = x;
-                    this.y = y;
-                    this.vx = vx;
-                    this.vy = vy;
-                    this.size = size;
-                    this.rotation = Math.random() * 360;
-                    this.rotationSpeed = (Math.random() - 0.5) * spinSpeed * 2;
-                    this.el.style.position = 'absolute';
-                    this.el.style.pointerEvents = 'none';
-                    this.el.style.width = size + 'px';
-                    this.el.style.opacity = 0.8 + Math.random() * 0.2;
-                    this.el.style.willChange = 'transform, opacity';
-                    this.updateTransform();
-                }
+            // —— 飘落速度 ——
+            minVx: -1.2,              // 水平向左最小速度 (px/帧)
+            maxVx: -0.3,              // 水平向左最大速度 (越接近0越慢)
+            minVy: 0.6,               // 垂直下落最小速度
+            maxVy: 1.6,               // 垂直下落最大速度
 
-                updateTransform() {
-                    this.el.style.transform = `translate(${this.x}px, ${this.y}px) rotate(${this.rotation}deg)`;
-                }
+            // —— 重力与空气阻力 ——
+            gravity: 0.0012,          // 重力加速度（增大则下落越来越快）
+            airResistance: 0.999,     // 空气阻力（1 为无阻力，越小减速越快）
 
-                update(deltaTime = 1) {
-                    this.vy += gravity * deltaTime;
-                    this.vy *= airResistance;
-                    this.vx *= airResistance;
-                    this.x += this.vx * deltaTime;
-                    this.y += this.vy * deltaTime;
-                    this.rotation += this.rotationSpeed * deltaTime;
-                    this.updateTransform();
+            // —— 水平摆动（摇曳感）——
+            swingAmpMin: 0.2,         // 最小摆动幅度 (px)
+            swingAmpMax: 1.0,         // 最大摆动幅度
+            swingFreqMin: 0.008,      // 最小摆动频率
+            swingFreqMax: 0.028,      // 最大摆动频率
 
-                    const w = window.innerWidth;
-                    const h = window.innerHeight;
-                    if (this.y > h + 50 || this.x < -100 || this.x > w + 100) return false;
-                    return true;
-                }
+            // —— 旋转 ——
+            rotationSpeed: 1,       // 基准旋转速度 (度/帧)，建议 0.5~3.0
+            rotationRandomMin: 0.6,   // 随机旋转速度下限倍率 (每个花瓣实际速度 = rotationSpeed * 随机系数)
+            rotationRandomMax: 1.4,   // 随机旋转速度上限倍率
+            randomDirection: true,    // 是否随机顺/逆时针（true 更自然）
+
+            // —— 密度与数量 ——
+            baseCountFactor: 20,      // 屏幕宽度 / 此值 = 基础花瓣数
+            density: 1.6,             // 密度系数（影响最大花瓣数和补充间隔）
+            maxPetalsMultiplier: 1.8, // 最大花瓣数 = 基础花瓣数 * density * 此值
+
+            // —— 时间控制 ——
+            initialDelayBetween: 180, // 初始花瓣之间的延时 (ms)
+            supplementIntervalBase: 1000, // 补充间隔基准 (ms)，实际间隔 = base / density
+            minSupplementInterval: 250   // 最小补充间隔 (ms)
+        };
+        /* ========================================== */
+
+        const w = window.innerWidth;
+        const baseCount = Math.round(w / CONFIG.baseCountFactor);
+        const maxPetals = Math.round(baseCount * CONFIG.density * CONFIG.maxPetalsMultiplier);
+        const supplementInterval = Math.max(
+            CONFIG.minSupplementInterval,
+            CONFIG.supplementIntervalBase / CONFIG.density
+        );
+
+        const petals = [];
+
+        class SakuraPetal {
+            constructor(img) {
+                this.el = img;
+                this.reset();
             }
 
-            function createPetal() {
-                const img = document.createElement('img');
-                img.src = '/static/images/sakura_petal.png';
-                const size = Math.random() * 18 + 14;
-                // 起始于屏幕右侧 70%~100% 处
-                const startX = window.innerWidth * (0.7 + Math.random() * 0.3);
-                const startY = -size - Math.random() * 60;
-                // 向左下方向飘落
-                const vx = -(0.3 + Math.random() * 0.8);
-                const vy = 0.7 + Math.random() * 0.8;
-                const petal = new SakuraPetal(img, startX, startY, vx, vy, size);
-                sakuraContainer.appendChild(img);
-                petals.push(petal);
+            reset() {
+                const cfg = CONFIG;
+                // 随机尺寸
+                this.size = cfg.petalMinSize + Math.random() * (cfg.petalMaxSize - cfg.petalMinSize);
+                // 起始位置：全屏顶部随机
+                this.x = Math.random() * window.innerWidth;
+                this.y = -this.size - Math.random() * 120;
+                // 速度
+                this.vx = cfg.minVx + Math.random() * (cfg.maxVx - cfg.minVx);
+                this.vy = cfg.minVy + Math.random() * (cfg.maxVy - cfg.minVy);
+                // 旋转
+                this.rotation = Math.random() * 360;
+                const speedBase = cfg.rotationSpeed;
+                const randomFactor = cfg.rotationRandomMin + Math.random() * (cfg.rotationRandomMax - cfg.rotationRandomMin);
+                this.rotationSpeed = speedBase * randomFactor;
+                if (cfg.randomDirection && Math.random() < 0.5) {
+                    this.rotationSpeed *= -1;
+                }
+                // 摆动
+                this.swingAmp = cfg.swingAmpMin + Math.random() * (cfg.swingAmpMax - cfg.swingAmpMin);
+                this.swingFreq = cfg.swingFreqMin + Math.random() * (cfg.swingFreqMax - cfg.swingFreqMin);
+                this.swingPhase = Math.random() * Math.PI * 2;
+                this.time = 0;
+
+                // 样式
+                this.el.style.position = 'absolute';
+                this.el.style.pointerEvents = 'none';
+                this.el.style.width = this.size + 'px';
+                this.el.style.opacity = cfg.petalMinOpacity + Math.random() * (cfg.petalMaxOpacity - cfg.petalMinOpacity);
+                this.el.style.willChange = 'transform, opacity';
+                this.updateTransform();
             }
 
-            function animatePetals() {
-                if (!document.hidden) {
-                    const deltaTime = 1;
-                    for (let i = petals.length - 1; i >= 0; i--) {
-                        if (!petals[i].update(deltaTime)) {
-                            petals[i].el.remove();
-                            petals.splice(i, 1);
-                        }
+            updateTransform() {
+                this.el.style.transform = `translate(${this.x}px, ${this.y}px) rotate(${this.rotation}deg)`;
+            }
+
+            update(deltaTime = 1) {
+                const cfg = CONFIG;
+                this.vy += cfg.gravity * deltaTime;
+                this.vy *= cfg.airResistance;
+                this.vx *= cfg.airResistance;
+
+                this.time += deltaTime;
+                const swingOffset = Math.sin(this.time * this.swingFreq + this.swingPhase) * this.swingAmp;
+
+                this.x += (this.vx + swingOffset) * deltaTime;
+                this.y += this.vy * deltaTime;
+                this.rotation += this.rotationSpeed * deltaTime;
+                this.updateTransform();
+
+                // 离开屏幕判定
+                const ww = window.innerWidth;
+                const wh = window.innerHeight;
+                if (this.y > wh + 80 || this.x < -120 || this.x > ww + 120) {
+                    return false;
+                }
+                return true;
+            }
+        }
+
+        // 创建花瓣并加入容器
+        function createPetal() {
+            const img = document.createElement('img');
+            img.src = '/static/images/sakura_petal.png';
+            const petal = new SakuraPetal(img);
+            sakuraContainer.appendChild(img);
+            petals.push(petal);
+            return petal;
+        }
+
+        // 动画循环
+        function animatePetals() {
+            if (!document.hidden) {
+                for (let i = petals.length - 1; i >= 0; i--) {
+                    if (!petals[i].update(1)) {
+                        petals[i].el.remove();
+                        petals.splice(i, 1);
                     }
                 }
-                requestAnimationFrame(animatePetals);
             }
-
-            for (let i = 0; i < Math.round(BASE_PETAL_COUNT * SAKURA_DENSITY); i++) {
-                setTimeout(createPetal, i * 200);
-            }
-
-            const supplementInterval = Math.max(300, 1200 / SAKURA_DENSITY);
-            setInterval(() => {
-                if (document.hidden) return;
-                if (petals.length < MAX_PETALS) createPetal();
-            }, supplementInterval);
-
             requestAnimationFrame(animatePetals);
         }
+
+        // 初始生成
+        for (let i = 0; i < baseCount; i++) {
+            setTimeout(createPetal, i * CONFIG.initialDelayBetween);
+        }
+
+        // 持续补充
+        setInterval(() => {
+            if (document.hidden) return;
+            if (petals.length < maxPetals) createPetal();
+        }, supplementInterval);
+
+        requestAnimationFrame(animatePetals);
     }
 
    // ========== 流星特效（可配置参数版） ==========
