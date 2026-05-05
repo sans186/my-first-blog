@@ -60,4 +60,3 @@ def add_secondary(list):
         dst=Path(__file__).parent.parent/"static"/"images"/f"secondary{x}.png"
         shutil.move(str(src),str(dst))
         print(f"{x} 加入成功")
-

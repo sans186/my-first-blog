@@ -105,14 +105,13 @@ import os, json
 @admin_bp.route('/bg_manager', methods=['GET', 'POST'])
 @login_required
 def bg_manager():
-    # 1. 扫描两个目录
     images_dir = os.path.join(current_app.static_folder, 'images')
     videos_dir = os.path.join(current_app.static_folder, 'videos')
 
     main_candidates = []
     secondary_candidates = []
 
-    # images 目录：只取 .png 且前缀 main / secondary
+    # 按原规则扫描（main 前缀为主候选，secondary 前缀为次候选）
     if os.path.isdir(images_dir):
         for f in os.listdir(images_dir):
             if not f.endswith('.png'):
@@ -122,7 +121,6 @@ def bg_manager():
             elif f.startswith('secondary'):
                 secondary_candidates.append('images/' + f)
 
-    # videos 目录：只取 .mp4 且前缀 main / secondary
     if os.path.isdir(videos_dir):
         for f in os.listdir(videos_dir):
             if not f.endswith('.mp4'):
@@ -132,10 +130,8 @@ def bg_manager():
             elif f.startswith('secondary'):
                 secondary_candidates.append('videos/' + f)
 
-    # 小背景按文件名中的数字排序（视频可能带数字，兼容处理）
     def sort_key(path):
         filename = path.split('/')[-1]
-        # 提取 'secondary' 后面的数字，例如 secondary2.png -> 2
         num_part = filename.replace('secondary', '').replace('.png', '').replace('.mp4', '')
         try:
             return int(num_part)
@@ -143,38 +139,53 @@ def bg_manager():
             return 0
     secondary_candidates.sort(key=sort_key)
 
-    # 2. 载入当前配置（兼容旧格式）
     config = load_site_config()
-    # load_site_config 会帮我们补全为完整路径（见下文）
+    current_main = config.get('main_bg', 'images/main.png')
+    current_secondary = config.get('secondary_bgs', [])
+
+    # 关键修复：如果当前主背景文件存在但不在扫描出的候选列表中（比如交换后变成了 secondaryX.mp4），
+    # 将其插入 main_candidates，保证页面显示和保存时不会丢失
+    if current_main not in main_candidates:
+        main_path = os.path.join(current_app.static_folder, current_main)
+        if os.path.exists(main_path):
+            main_candidates.insert(0, current_main)   # 放到首位方便选择
+        else:
+            # 文件已丢失，回退到第一个候选或默认
+            current_main = main_candidates[0] if main_candidates else 'images/main.png'
+            config['main_bg'] = current_main
+            save_site_config(config)
+
+    # 清理小背景列表中已不存在的文件
+    valid_secondary = [s for s in current_secondary if s in secondary_candidates]
+    config['secondary_bgs'] = valid_secondary
+    save_site_config(config)
 
     if request.method == 'POST':
-        # 接收完整路径
         main_bg = request.form.get('main_bg', '')
-        selected_secondary = request.form.getlist('secondary_bgs')[:10]
+        selected_secondary = request.form.getlist('secondary_bgs')[:5]
 
-        # 安全检查：确保提交的值在候选列表中
-        if main_bg not in main_candidates:
-            main_bg = main_candidates[0] if main_candidates else 'images/main.png'
-        selected_secondary = [s for s in selected_secondary if s in secondary_candidates]
+        # 验证主背景文件真实存在且格式正确
+        if not main_bg or not os.path.exists(os.path.join(current_app.static_folder, main_bg)):
+            flash('主背景文件不存在', 'error')
+            return redirect(url_for('admin.bg_manager'))
+        ext = main_bg.rsplit('.', 1)[-1].lower()
+        if ext not in ('png', 'mp4'):
+            flash('主背景格式不正确', 'error')
+            return redirect(url_for('admin.bg_manager'))
+
+        valid_sel = []
+        for s in selected_secondary:
+            if os.path.exists(os.path.join(current_app.static_folder, s)) and s.rsplit('.', 1)[-1].lower() in ('png', 'mp4') and s != main_bg:
+                valid_sel.append(s)
 
         config['main_bg'] = main_bg
-        config['secondary_bgs'] = selected_secondary
+        config['secondary_bgs'] = valid_sel
         save_site_config(config)
         flash('背景配置已更新', 'success')
         return redirect(url_for('admin.bg_manager'))
 
-    # GET 请求时，若当前配置的主背景不在候选列表中（如文件被删除），回退到第一个候选
-    current_main = config.get('main_bg', '')
-    if current_main not in main_candidates:
-        current_main = main_candidates[0] if main_candidates else 'images/main.png'
-
-    current_secondary = [s for s in config.get('secondary_bgs', []) if s in secondary_candidates]
-
-    # 拆分小背景
-    # 拆分主背景
     main_pngs = [m for m in main_candidates if m.endswith('.png')]
     main_mp4s = [m for m in main_candidates if m.endswith('.mp4')]
-
     secondary_pngs = [s for s in secondary_candidates if s.endswith('.png')]
     secondary_mp4s = [s for s in secondary_candidates if s.endswith('.mp4')]
 
@@ -184,7 +195,8 @@ def bg_manager():
                            secondary_pngs=secondary_pngs,
                            secondary_mp4s=secondary_mp4s,
                            current_main=current_main,
-                           current_secondary=current_secondary)
+                           current_secondary=valid_secondary)
+
 # ===== 日志管理 =====
 @admin_bp.route('/manage_logs')
 @login_required
@@ -213,22 +225,36 @@ def delete_log(log_id):
 @admin_bp.route('/upload_secondary', methods=['POST'])
 @login_required
 def upload_secondary():
-    """上传一个或多个文件作为新的小背景"""
     uploaded_files = request.files.getlist('files')
     if not uploaded_files:
         return jsonify({'success': False, 'error': '没有文件'}), 400
 
-    # 读取 helper 配置（放在 helper/config.json）
-    helper_config_path = os.path.join(current_app.root_path, 'helper', 'config.json')
-    if not os.path.exists(helper_config_path):
-        # 初始值
-        img_num = 0
-        vid_num = 0
+    # 1. 检查是否混合上传
+    exts = {file.filename.rsplit('.', 1)[-1].lower() for file in uploaded_files if file.filename != ''}
+    if not exts:
+        return jsonify({'success': False, 'error': '没有有效文件'}), 400
+    if len(exts) != 1:
+        return jsonify({'success': False, 'error': '一次只能上传同类型文件（全是图片或全是视频）'}), 400
+    ext = exts.pop()
+    if ext not in ('png', 'mp4'):
+        return jsonify({'success': False, 'error': '仅支持 png 和 mp4'}), 400
+
+    # 2. 根据扩展名决定目录和前缀
+    if ext == 'png':
+        dst_dir = os.path.join(current_app.static_folder, 'images')
+        prefix = 'secondary'
     else:
-        with open(helper_config_path, 'r', encoding='utf-8') as f:
-            helper_config = json.load(f)
-        img_num = helper_config.get('img_num', 0)
-        vid_num = helper_config.get('vid_num', 0)
+        dst_dir = os.path.join(current_app.static_folder, 'videos')
+        prefix = 'secondary'
+
+    # 3. 扫描当前最大编号
+    max_num = 0
+    if os.path.isdir(dst_dir):
+        for fname in os.listdir(dst_dir):
+            if fname.startswith(prefix) and fname.endswith('.' + ext):
+                num_part = fname[len(prefix):-len(ext)-1]
+                if num_part.isdigit():
+                    max_num = max(max_num, int(num_part))
 
     new_files = []
     errors = []
@@ -236,30 +262,23 @@ def upload_secondary():
     for file in uploaded_files:
         if file.filename == '':
             continue
-        ext = file.filename.rsplit('.', 1)[-1].lower()
-        if ext not in ('png', 'mp4'):
-            errors.append(f'{file.filename}：不支持的文件格式')
-            continue
-
-        if ext == 'png':
-            # 图片
-            img_num += 1
-            new_name = f'secondary{img_num}.png'
-            dst_dir = os.path.join(current_app.static_folder, 'images')
-        else:
-            # 视频
-            vid_num += 1
-            new_name = f'secondary{vid_num}.mp4'
-            dst_dir = os.path.join(current_app.static_folder, 'videos')
-
+        max_num += 1
+        new_name = f'{prefix}{max_num}.{ext}'
         dst_path = os.path.join(dst_dir, new_name)
         os.makedirs(dst_dir, exist_ok=True)
         file.save(dst_path)
         new_files.append(new_name)
 
-    # 更新 helper/config.json
-    with open(helper_config_path, 'w', encoding='utf-8') as f:
-        json.dump({'img_num': img_num, 'vid_num': vid_num}, f, ensure_ascii=False, indent=2)
+    # 同步更新 helper/config.json（如果存在）
+    helper_config_path = os.path.join(current_app.root_path, 'helper', 'config.json')
+    if os.path.exists(helper_config_path):
+        import json
+        with open(helper_config_path, 'r', encoding='utf-8') as f:
+            helper_conf = json.load(f)
+        key = 'img_num' if ext == 'png' else 'vid_num'
+        helper_conf[key] = max_num
+        with open(helper_config_path, 'w', encoding='utf-8') as f:
+            json.dump(helper_conf, f, ensure_ascii=False, indent=2)
 
     if errors and not new_files:
         return jsonify({'success': False, 'error': '；'.join(errors)}), 400
@@ -272,45 +291,43 @@ def upload_secondary():
 @admin_bp.route('/swap_bg', methods=['POST'])
 @login_required
 def swap_bg():
-    """交换 main 和一个 secondary 文件（同类型）"""
+    """交换主背景和一个小背景（仅修改 site_config.json，不重命名文件）"""
     data = request.get_json()
     main_file = data.get('main_file', '')
     secondary_file = data.get('secondary_file', '')
 
-    # 简单校验：都是合法路径，且后缀相同
     if not main_file or not secondary_file:
         return jsonify({'success': False, 'error': '缺少参数'}), 400
     if main_file.rsplit('.', 1)[-1] != secondary_file.rsplit('.', 1)[-1]:
         return jsonify({'success': False, 'error': '只能交换同类型文件'}), 400
 
-    # 检查文件是否存在
+    # 检查物理文件是否存在
     main_path = os.path.join(current_app.static_folder, main_file)
-    secondary_path = os.path.join(current_app.static_folder, secondary_file)
-    if not os.path.exists(main_path) or not os.path.exists(secondary_path):
+    sec_path = os.path.join(current_app.static_folder, secondary_file)
+    if not os.path.exists(main_path) or not os.path.exists(sec_path):
         return jsonify({'success': False, 'error': '文件不存在'}), 404
 
-    # 更新配置文件
     config = load_site_config()
-    # 检查 main_file 是否确实是当前主背景
     current_main = config.get('main_bg')
-    if current_main != main_file:
-        # 如果当前主背景不是拖拽的那个，但为了简单，我们允许交换任何 main 候选
-        # 但这里我们只交换实际的文件即可，配置里把主背景改为 secondary_file，
-        # 并把 secondary_file 加入 secondary_bgs 列表，同时确保 main_file 还在 secondary 中
-        pass
+    current_secondary = config.get('secondary_bgs', [])
 
-    # 执行交换：把主背景设置为 secondary_file
+    if current_main != main_file:
+        return jsonify({'success': False, 'error': '主背景已变更，请刷新页面重试'}), 409
+
+    # 从 secondary 列表中移除要交换成主背景的文件，并把原主背景加入列表
+    if secondary_file in current_secondary:
+        current_secondary.remove(secondary_file)
+    current_secondary.append(main_file)
+
     config['main_bg'] = secondary_file
-    # 从 secondary_bgs 中移除 secondary_file，并添加 main_file（如果原来不在里面）
-    sec_list = config.get('secondary_bgs', [])
-    if secondary_file in sec_list:
-        sec_list.remove(secondary_file)
-    if main_file not in sec_list:
-        sec_list.append(main_file)
-    config['secondary_bgs'] = sec_list
+    config['secondary_bgs'] = current_secondary
     save_site_config(config)
 
-    return jsonify({'success': True, 'message': '交换成功'})
+    return jsonify({
+        'success': True,
+        'new_main_file': secondary_file,
+        'new_secondary_file': main_file
+    })
 
 @admin_bp.route('/delete_secondary', methods=['POST'])
 @login_required

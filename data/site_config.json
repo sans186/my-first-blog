@@ -1,9 +1,7 @@
 {
-  "main_bg": "images/secondary8.png",
+  "main_bg": "images/secondary7.png",
   "secondary_bgs": [
-    "videos/secondary1.mp4",
-    "videos/secondary2.mp4",
-    "images/main.png"
+    "videos/secondary9.mp4"
   ],
   "about_text": "还 有 救 。 。",
   "effects": {

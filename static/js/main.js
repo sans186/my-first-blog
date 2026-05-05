@@ -112,11 +112,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // —— 飘落速度 ——
             minVx: -1.2,              // 水平向左最小速度 (px/帧)
             maxVx: -0.3,              // 水平向左最大速度 (越接近0越慢)
-            minVy: 0.6,               // 垂直下落最小速度
-            maxVy: 1.6,               // 垂直下落最大速度
+            minVy: 2.4,               // 垂直下落最小速度
+            maxVy: 4,               // 垂直下落最大速度
 
             // —— 重力与空气阻力 ——
-            gravity: 0.0012,          // 重力加速度（增大则下落越来越快）
+            gravity: 0.004,          // 重力加速度（增大则下落越来越快）
             airResistance: 0.999,     // 空气阻力（1 为无阻力，越小减速越快）
 
             // —— 水平摆动（摇曳感）——
@@ -132,9 +132,9 @@ document.addEventListener('DOMContentLoaded', () => {
             randomDirection: true,    // 是否随机顺/逆时针（true 更自然）
 
             // —— 密度与数量 ——
-            baseCountFactor: 20,      // 屏幕宽度 / 此值 = 基础花瓣数
-            density: 1.6,             // 密度系数（影响最大花瓣数和补充间隔）
-            maxPetalsMultiplier: 1.8, // 最大花瓣数 = 基础花瓣数 * density * 此值
+            baseCountFactor: 30,      // 屏幕宽度 / 此值 = 基础花瓣数
+            density: 2,             // 密度系数（影响最大花瓣数和补充间隔）
+            maxPetalsMultiplier: 1.2, // 最大花瓣数 = 基础花瓣数 * density * 此值
 
             // —— 时间控制 ——
             initialDelayBetween: 180, // 初始花瓣之间的延时 (ms)

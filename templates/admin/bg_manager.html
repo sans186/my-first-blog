@@ -202,6 +202,29 @@
         color: #c71585;
         text-decoration: none;
     }
+
+    /* 轻提醒浮层 */
+    .toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ffe4ec;
+        color: #c71585;
+        border: 1px solid #ffb6c1;
+        border-radius: 30px;
+        padding: 10px 25px;
+        font-weight: bold;
+        box-shadow: 0 4px 15px rgba(255,105,180,0.2);
+        z-index: 9999;
+        animation: fadeInOut 2s ease forwards;
+    }
+    @keyframes fadeInOut {
+        0% { opacity: 0; top: 10px; }
+        15% { opacity: 1; top: 20px; }
+        85% { opacity: 1; top: 20px; }
+        100% { opacity: 0; top: 10px; }
+    }
 </style>
 {% endblock %}
 
@@ -211,7 +234,7 @@
     <p class="global-hint">
         拖拽<strong>小背景卡片</strong>到<strong>主背景卡片</strong>上可交换（同类型）<br>
         拖拽到下方「删除区域」可删除小背景<br>
-        图片与视频总共最多选择 <strong>10 个</strong>小背景
+        图片与视频总共最多选择 <strong>5 个</strong>小背景
     </p>
 
     <form method="POST" id="bg-form">
@@ -314,6 +337,15 @@
 // ==================== 辅助函数 ====================
 function getExt(file) { return file.split('.').pop().toLowerCase(); }
 
+// 轻提醒
+function showToast(msg) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2000);
+}
+
 // 清除所有拖拽高亮
 function clearAllDragOver() {
     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
@@ -361,7 +393,7 @@ function updateCurrentMainTitle(newMainFile) {
     }
 }
 
-// ==================== AJAX 交换（动态 DOM） ====================
+// ==================== AJAX 交换（使用后端返回的准确文件名） ====================
 async function swapBackground(mainFile, secondaryFile, mainCardEl, secondaryCardEl) {
     try {
         const resp = await fetch('/manager/swap_bg', {
@@ -371,29 +403,30 @@ async function swapBackground(mainFile, secondaryFile, mainCardEl, secondaryCard
         });
         const data = await resp.json();
         if (data.success) {
-            // 交换 data-file
-            mainCardEl.dataset.file = secondaryFile;
-            secondaryCardEl.dataset.file = mainFile;
+            const newMainFile = data.new_main_file;
+            const newSecondaryFile = data.new_secondary_file;
 
-            // 更新预览图/视频
-            updateCardDisplay(mainCardEl);
-            updateCardDisplay(secondaryCardEl);
+            // 更新 data-file
+            mainCardEl.dataset.file = newMainFile;
+            secondaryCardEl.dataset.file = newSecondaryFile;
 
-            // 更新内部 input 的 value
-            mainCardEl.querySelector('input[name="main_bg"]').value = secondaryFile;
-            // 主背景单选按钮自动选中（我们手动触发 checked）
+            // 更新内部 input
+            mainCardEl.querySelector('input[name="main_bg"]').value = newMainFile;
             mainCardEl.querySelector('input[name="main_bg"]').checked = true;
-            secondaryCardEl.querySelector('input[name="secondary_bgs"]').value = mainFile;
 
-            // 确保交换后的小背景复选框为选中状态（因为原 main 文件现在成了小背景）
             const secCheckbox = secondaryCardEl.querySelector('input[name="secondary_bgs"]');
+            secCheckbox.value = newSecondaryFile;
             secCheckbox.checked = true;
             secondaryCardEl.classList.add('selected');
 
-            // 更新当前主背景显示文字
-            updateCurrentMainTitle(secondaryFile);
+            // 更新预览
+            updateCardDisplay(mainCardEl);
+            updateCardDisplay(secondaryCardEl);
 
-            alert('交换成功！');
+            // 更新标题
+            updateCurrentMainTitle(newMainFile);
+
+            showToast('交换成功');
         } else {
             alert('交换失败：' + data.error);
         }
@@ -402,7 +435,7 @@ async function swapBackground(mainFile, secondaryFile, mainCardEl, secondaryCard
     }
 }
 
-// ==================== AJAX 删除（动态移除卡片） ====================
+// ==================== AJAX 删除 ====================
 async function deleteSecondary(file, cardEl) {
     if (!confirm(`确定要删除 ${file.split('/').pop()} 吗？`)) return;
     try {
@@ -414,7 +447,7 @@ async function deleteSecondary(file, cardEl) {
         const data = await resp.json();
         if (data.success) {
             cardEl.remove();
-            alert('已删除！');
+            showToast('已删除');
         } else {
             alert(data.error);
         }
@@ -510,17 +543,17 @@ async function deleteSecondary(file, cardEl) {
         });
     });
 
-    // 表单提交前检查总数
+    // 表单提交前检查总数（上限5）
     document.getElementById('bg-form').addEventListener('submit', function(e) {
         const checked = document.querySelectorAll('input[name="secondary_bgs"]:checked');
-        if (checked.length > 10) {
+        if (checked.length > 5) {
             e.preventDefault();
-            alert(`最多选择10个小背景，当前选中了 ${checked.length} 个。`);
+            alert(`最多选择5个小背景，当前选中了 ${checked.length} 个。`);
         }
     });
 })();
 
-// ==================== 上传逻辑（仍用刷新） ====================
+// ==================== 上传逻辑 ====================
 document.getElementById('upload-input').addEventListener('change', async function(e) {
     const files = e.target.files;
     if (!files.length) return;
@@ -532,13 +565,13 @@ document.getElementById('upload-input').addEventListener('change', async functio
         const resp = await fetch('/manager/upload_secondary', { method: 'POST', body: formData });
         const data = await resp.json();
         if (data.success) {
-            status.innerHTML = '✅ 上传成功！新增：<br>' + data.new_files.join('<br>');
+            status.innerHTML = '上传成功，新增：<br>' + data.new_files.join('<br>');
             setTimeout(() => location.reload(), 2000);
         } else {
-            status.textContent = '❌ 失败：' + data.error;
+            status.textContent = '上传失败：' + data.error;
         }
     } catch (err) {
-        status.textContent = '❌ 请求错误：' + err.message;
+        status.textContent = '请求错误：' + err.message;
     }
 });
 </script>
