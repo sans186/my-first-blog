@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body_class %}page-admin{% endblock %}
+{% block content %}
+<div class="admin-dashboard">
+    <h1>字体与颜色管理</h1>
+    <form method="post" style="margin-top:30px;">
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-weight:bold;">字体族（CSS font-family）</label>
+            <select name="font_family" style="padding:8px; width:100%; max-width:400px;">
+                <option value="Georgia, 'Times New Roman', serif" {% if typography.font_family == "Georgia, 'Times New Roman', serif" %}selected{% endif %}>Georgia（优雅衬线）</option>
+                <option value="'Noto Sans SC', sans-serif" {% if typography.font_family == "'Noto Sans SC', sans-serif" %}selected{% endif %}>Noto Sans SC（现代无衬线）</option>
+                <option value="'ZCOOL KuaiLe', cursive" {% if typography.font_family == "'ZCOOL KuaiLe', cursive" %}selected{% endif %}>ZCOOL KuaiLe（活泼卡通）</option>
+                <option value="'Hiragino Mincho Pro', serif" {% if typography.font_family == "'Hiragino Mincho Pro', serif" %}selected{% endif %}>Hiragino Mincho（日系明体）</option>
+            </select>
+        </div>
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-weight:bold;">正文字体颜色</label>
+            <input type="color" name="font_color" value="{{ typography.font_color }}" style="padding:4px; width:80px;">
+        </div>
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-weight:bold;">标题颜色</label>
+            <input type="color" name="heading_color" value="{{ typography.heading_color }}" style="padding:4px; width:80px;">
+        </div>
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-weight:bold;">字体大小</label>
+            <select name="font_size" style="padding:8px; width:200px;">
+                <option value="14px" {% if typography.font_size=='14px' %}selected{% endif %}>14px</option>
+                <option value="16px" {% if typography.font_size=='16px' %}selected{% endif %}>16px</option>
+                <option value="18px" {% if typography.font_size=='18px' %}selected{% endif %}>18px</option>
+                <option value="20px" {% if typography.font_size=='20px' %}selected{% endif %}>20px</option>
+            </select>
+        </div>
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-weight:bold;">行高</label>
+            <select name="line_height" style="padding:8px; width:200px;">
+                <option value="1.6" {% if typography.line_height=='1.6' %}selected{% endif %}>1.6</option>
+                <option value="1.8" {% if typography.line_height=='1.8' %}selected{% endif %}>1.8</option>
+                <option value="2.0" {% if typography.line_height=='2.0' %}selected{% endif %}>2.0</option>
+            </select>
+        </div>
+        <button type="submit" style="padding:10px 25px; background:#ff6fa7; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">保存设置</button>
+    </form>
+</div>
+{% endblock %}

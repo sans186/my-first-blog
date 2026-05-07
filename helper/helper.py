@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import shutil
 
@@ -60,3 +61,26 @@ def add_secondary(list):
         dst=Path(__file__).parent.parent/"static"/"images"/f"secondary{x}.png"
         shutil.move(str(src),str(dst))
         print(f"{x} 加入成功")
+
+def add_all_id():
+    from pathlib import Path
+    dirs=Path(r"C:\Users\29488\Desktop\Python\myWeb为了解决项目太大撑爆远程仓库而创建的文件夹\爬虫爬取的原资源\info_container")
+
+    x=1
+    for dir in dirs.iterdir():
+        if dir.name=="config.txt" or dir.name=="count.json":
+            continue
+        info = dir / "info.json"
+
+        new={"id":x}
+        with open(info,"r",encoding="utf-8") as f:
+            data=json.load(f)
+        new.update(data)
+
+        with open(info,"w",encoding="utf-8") as f:
+            json.dump(new,f,ensure_ascii=False,indent=2)
+
+        print(x,data["name"])
+        x+=1
+
+add_all_id()

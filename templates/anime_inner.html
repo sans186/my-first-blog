@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block body_class %}page-anime-inner{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --detail-font-family: {{ typo.font_family | default("Georgia, 'Times New Roman', serif") }};
+        --detail-font-color: {{ typo.font_color | default('#f0e0e0') }};
+        --detail-heading-color: {{ typo.heading_color | default('#ff6fa7') }};
+        --detail-font-size: {{ typo.font_size | default('16px') }};
+        --detail-line-height: {{ typo.line_height | default('1.8') }};
+    }
+
+    .anime-detail-wrapper {
+        font-family: var(--detail-font-family), serif;
+        color: var(--detail-font-color);
+        font-size: var(--detail-font-size);
+        line-height: var(--detail-line-height);
+    }
+
+    .anime-info h1 {
+        color: var(--detail-heading-color);
+    }
+
+    .anime-info .anime-meta span {
+        color: var(--detail-font-color);
+    }
+
+    .anime-desc {
+        color: var(--detail-font-color);
+    }
+
+    .characters-section h2 {
+        color: var(--detail-heading-color);
+    }
+
+    .character-card .char-name {
+        color: var(--detail-font-color);
+    }
+    .anime-detail-wrapper {
+        max-width: 1100px;
+        margin: 140px auto 40px;   /* 整体下移 */
+        padding: 0 30px;
+    }
+    .anime-header {
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+    }
+    .anime-cover-large {
+        flex: 0 0 380px;          /* 封面更大 */
+    }
+    .anime-cover-large img {
+        width: 100%;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .anime-info {
+        flex: 1;
+        color: #f0e0e0;
+    }
+    .anime-info h1 {
+        font-size: 40px;          /* 加大加粗 */
+        font-weight: bold;
+        color: #ff6fa7;
+        margin: 0 0 15px;
+        font-family: 'Georgia', 'Times New Roman', '宋体', serif;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    }
+    .anime-meta {
+        display: flex;
+        gap: 25px;
+        margin-bottom: 20px;
+        font-size: 18px;         /* 变大 */
+        font-weight: bold;
+        color: #ffe4ec;
+    }
+    .anime-meta span {
+        display: inline-block;
+    }
+    .anime-desc {
+        line-height: 2;
+        margin-top: 15px;
+        font-size: 17px;         /* 变大加粗 */
+        font-weight: 500;
+        color: #f5e6ea;
+        max-height: none;
+        overflow-y: visible;
+        font-family: 'Georgia', 'Times New Roman', '宋体', serif;
+    }
+
+    /* 角色区域 */
+    .characters-section {
+        margin-top: 60px;
+    }
+    .characters-section h2 {
+        font-size: 28px;
+        font-weight: bold;
+        color: #ff6fa7;
+        margin-bottom: 30px;
+        padding-left: 15px;
+        border-left: 5px solid #ff6fa7;
+        font-family: 'Georgia', serif;
+    }
+    .characters-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+        justify-content: flex-start;
+    }
+    .character-card {
+        flex: 0 0 calc(25% - 25px);   /* 一行4个 */
+        min-width: 150px;
+        text-align: center;
+        background: rgba(255, 240, 245, 0.08);
+        border-radius: 16px;
+        padding: 15px 10px;
+        transition: transform 0.2s;
+        backdrop-filter: blur(2px);
+    }
+    .character-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 240, 245, 0.15);
+    }
+    .character-card img {
+        width: 200px;
+        height: 260px;               /* 矩形比例，可根据全身像调整 */
+        object-fit: cover;           /* 保持比例裁剪，也可以改成 contain 看个人需求 */
+        border-radius: 10px;         /* 小圆角，和封面卡片类似 */
+        margin-bottom: 12px;
+        border: 2px solid #ff6fa7;
+        background: #3a2a2f;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+    .character-card .char-name {
+        font-weight: bold;
+        color: #ffb3c6;
+        font-size: 16px;         /* 加大 */
+        margin-bottom: 4px;
+    }
+    .character-card .char-cv {
+        font-size: 13px;
+        color: #c0b0b8;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="anime-detail-wrapper">
+    <div class="anime-header">
+        <div class="anime-cover-large">
+            <img src="{{ anime.cover_url }}" alt="{{ anime.name }}">
+        </div>
+        <div class="anime-info">
+            <h1>{{ anime.name }}</h1>
+            <div class="anime-meta">
+                <span>话数：{{ anime.num }}</span>
+                <span>放送时间：{{ anime.time }}</span>
+            </div>
+            <div class="anime-desc" style="font-family: {{ typo.get('font_family', "Georgia, serif") }}; color: {{ typo.get('font_color', '#f0e0e0') }}; font-size: {{ typo.get('font_size', '16px') }}; line-height: {{ typo.get('line_height', '1.8') }};">
+                {{ anime.description | replace('\r\n', '<br>') | safe }}
+            </div>
+        </div>
+    </div>
+
+    <div class="characters-section">
+        <h2>登场角色</h2>
+        <div class="characters-grid">
+            {% for char in anime.characters %}
+            <div class="character-card">
+                {% if char.img_url %}
+                <img src="{{ char.img_url }}" alt="{{ char.name }}">
+                {% else %}
+                <img src="{{ url_for('static', filename='images/default_character.png') }}" alt="暂无图片">
+                {% endif %}
+                <div class="char-name">{{ char.name }}</div>
+                <div class="char-cv">{{ char.cv_info }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{# 无需额外JS #}
+{% endblock %}

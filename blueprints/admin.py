@@ -390,3 +390,29 @@ def effects():
         return redirect(url_for('admin.effects'))
 
     return render_template('admin/effects.html', effects=effects)
+
+
+@admin_bp.route('/typography', methods=['GET', 'POST'])
+@login_required
+def typography():
+    config = load_site_config()
+    typo = config.get('typography', {})
+    # 设置默认值
+    typo.setdefault('font_family', "Georgia, 'Times New Roman', serif")
+    typo.setdefault('font_color', '#f0e0e0')
+    typo.setdefault('heading_color', '#ff6fa7')
+    typo.setdefault('font_size', '16px')
+    typo.setdefault('line_height', '1.8')
+
+    if request.method == 'POST':
+        typo['font_family'] = request.form.get('font_family', '')
+        typo['font_color'] = request.form.get('font_color', '#f0e0e0')
+        typo['heading_color'] = request.form.get('heading_color', '#ff6fa7')
+        typo['font_size'] = request.form.get('font_size', '16px')
+        typo['line_height'] = request.form.get('line_height', '1.8')
+        config['typography'] = typo
+        save_site_config(config)
+        flash('字体设置已保存', 'success')
+        return redirect(url_for('admin.typography'))
+
+    return render_template('admin/typography.html', typography=typo)

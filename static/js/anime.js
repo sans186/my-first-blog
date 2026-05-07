@@ -6,7 +6,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let page = 1;
     let loading = false;
     let hasNext = true;
-    let observerActive = true;
 
     function loadAnimes() {
         if (loading || !hasNext) return;
@@ -19,7 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     data.animes.forEach(anime => {
                         const card = createCard(anime);
                         grid.appendChild(card);
-                        // 触发入场动画
                         requestAnimationFrame(() => {
                             card.classList.add('reveal');
                         });
@@ -53,10 +51,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
         `;
+        // 点击卡片跳转动画内页
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', () => {
+            window.location.href = `/anime/${anime.dir_name}`;
+        });
         return card;
     }
 
-    // 将哨兵放在网格外部（父容器底部），避免破坏 grid 布局
+    // 无限滚动哨兵
     const wrapper = document.querySelector('.anime-page-wrapper');
     const sentinel = document.createElement('div');
     sentinel.style.height = '1px';
@@ -73,4 +76,3 @@ document.addEventListener('DOMContentLoaded', () => {
     // 首屏加载
     loadAnimes();
 });
-

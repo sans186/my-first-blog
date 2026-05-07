@@ -21,7 +21,7 @@ def parse_anime_info(dir_name):
             info = json.load(f)
     else:
         info = {"name": dir_name, "num": "", "time": "", "description": ""}
-    info['cover_url'] = f"/anime/cover/{dir_name}"
+    info['cover_url'] = f"/info_container_hd/{dir_name}/cover.jpg"
     info['dir_name'] = dir_name
     return info
 
@@ -62,15 +62,55 @@ def api_anime_list():
         "total_pages": math.ceil(total / per_page) if per_page else 1
     })
 
-@anime_bp.route('/cover/<path:dir_name>')
-def serve_cover(dir_name):
+@anime_bp.route('/<dir_name>')
+def anime_detail(dir_name):
     data_path = current_app.config['ANIME_DATA_PATH']
-    safe_dir = os.path.normpath(dir_name).replace('\\', '/')
-    cover_path = os.path.join(data_path, safe_dir, 'cover.jpg')
-    if os.path.exists(cover_path):
-        return send_from_directory(os.path.join(data_path, safe_dir), 'cover.jpg')
-    # 尝试 png 格式
-    cover_path_png = os.path.join(data_path, safe_dir, 'cover.png')
-    if os.path.exists(cover_path_png):
-        return send_from_directory(os.path.join(data_path, safe_dir), 'cover.png')
-    return send_from_directory('static/images', 'default_cover.png')
+    dir_path = os.path.join(data_path, dir_name)
+
+    # 安全检查：防止目录遍历攻击
+    real_path = os.path.realpath(dir_path)
+    real_data = os.path.realpath(data_path)
+    if not real_path.startswith(real_data):
+        return "禁止访问", 403
+
+    info_path = os.path.join(dir_path, 'info.json')
+    if not os.path.exists(info_path):
+        return "动画不存在", 404
+
+    with open(info_path, 'r', encoding='utf-8') as f:
+        info = json.load(f)
+
+    # 构建角色列表（保证图片存在性）
+    characters = []
+    if 'characters' in info:
+        for key, char in info['characters'].items():
+            char_name = char.get('name', '')
+            # 尝试找角色图片，优先 jpg，其次 png
+            img_ext = '.jpg'
+            img_path = os.path.join(dir_path, char_name + img_ext)
+            if not os.path.exists(img_path):
+                img_ext = '.png'
+                img_path = os.path.join(dir_path, char_name + img_ext)
+                if not os.path.exists(img_path):
+                    img_ext = None  # 没图片，用占位图
+            characters.append({
+                'name': char_name,
+                'cv_info': char.get('cv_info', ''),
+                'img_url': f"/anime_data/{dir_name}/{char_name}{img_ext}" if img_ext else None
+            })
+
+    anime = {
+        'name': info.get('name', dir_name),
+        'num': info.get('num', ''),
+        'time': info.get('time', ''),
+        'description': info.get('description', ''),
+        'cover_url': f"/info_container_hd/{dir_name}/cover.jpg",
+        'dir_name': dir_name,
+        'characters': characters
+    }
+
+    # 读取字体配置（仅用于动画内页）
+    from blueprints.admin import load_site_config  # 如果无法直接导入，请看下方备选方案
+    site_config = load_site_config()
+    typo = site_config.get('typography', {})
+    return render_template('anime_inner.html', anime=anime, typo=typo)

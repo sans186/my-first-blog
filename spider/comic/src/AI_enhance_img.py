@@ -181,5 +181,71 @@ def main():
 
 def call():
     main()
+
+
+def process_single_comic(name):
+    """
+    根据漫画名自动拼接源、目标路径，完成超分辨率。
+    目标目录 = 目标父目录 + 漫画名（不会重复）
+    """
+    # 源漫画目录（你原来的 info_container）
+    src_path = fr"C:\Users\29488\Desktop\Python\myWeb为了解决项目太大撑爆远程仓库而创建的文件夹\爬虫爬取的原资源\info_container\{name}"
+    # 目标父目录（不要再带漫画名！）
+    dst_parent_dir = Path(fr"C:\Users\29488\Desktop\Python\myWeb为了解决项目太大撑爆远程仓库而创建的文件夹\AI增强后的图片\info_container_hd")
+
+    src_dir = Path(src_path)
+    comic_name = src_dir.name
+    dst_dir = dst_parent_dir / comic_name          # 这里只会加一层
+
+    print(f"\n{'='*10} 开始处理单个漫画: {comic_name} {'='*10}")
+    print(f"源目录: {src_dir}")
+    print(f"目标目录: {dst_dir}")
+
+    if dst_dir.exists():
+        print(f"[清理] 删除旧目录: {dst_dir}")
+        shutil.rmtree(dst_dir)
+
+    print(f"[复制] {src_dir} -> {dst_dir}")
+    shutil.copytree(src_dir, dst_dir)
+
+    png_files = list(dst_dir.rglob("*.png"))
+    print(f"共找到 {len(png_files)} 个 PNG 文件待处理\n")
+
+    total_before = 0.0
+    total_after = 0.0
+    success_count = 0
+    fail_count = 0
+
+    for idx, img_path in enumerate(png_files, 1):
+        print(f"[{idx}/{len(png_files)}] ", end="")
+        ok, before, after = process_image_with_temp(img_path, img_path)
+        if ok:
+            success_count += 1
+            total_before += before
+            total_after += after
+        else:
+            fail_count += 1
+
+    print(f"\n{'='*30}")
+    print(f"漫画 [{comic_name}] 处理完毕")
+    print(f"成功: {success_count} 张，失败: {fail_count} 张")
+    if success_count > 0:
+        print(f"原始大小: {total_before:.2f} MB → 处理后: {total_after:.2f} MB")
+    print(f"输出位置: {dst_dir.resolve()}")
+
+
 if __name__ == "__main__":
-    main()
+    names = [
+        "CLANNAD-after story",
+        "命运-奇异赝品 黎明低语",
+        "孤独摇滚！",
+        "爱上她的理由",
+        "航海王",
+        "轻音少女",
+        "轻音少女 第二季",
+        "【我推的孩子】",
+        "【我推的孩子】 第二季",
+        "【我推的孩子】 第三季"
+    ]
+    for name in names:
+        print(f"{name} ok")

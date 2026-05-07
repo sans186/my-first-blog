@@ -1,6 +1,7 @@
 {
-  "main_bg": "images/secondary7.png",
+  "main_bg": "images/secondary8.png",
   "secondary_bgs": [
+    "images/secondary7.png",
     "videos/secondary9.mp4"
   ],
   "about_text": "还 有 救 。 。",
@@ -38,5 +39,12 @@
     "rain_level": "light",
     "snow_level": "light",
     "weather_probability": 0.2
+  },
+  "typography": {
+    "font_family": "'Hiragino Mincho Pro', serif",
+    "font_color": "#ff9e9e",
+    "heading_color": "#f372a4",
+    "font_size": "20px",
+    "line_height": "1.8"
   }
 }
