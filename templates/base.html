@@ -13,29 +13,29 @@
 <body class="{% block body_class %}{% endblock %}">
     <!-- 主背景层（固定，所有页面统一使用 main.png） -->
     <div class="parallax-bg">
-    <!-- 主背景区 -->
-    {% if main_background.endswith('.mp4') %}
-        <video class="parallax-layer layer-main"
-               src="{{ url_for('static', filename=main_background) }}"
-               autoplay muted loop playsinline
-               style="object-fit: cover; pointer-events: none;"></video>
-    {% else %}
-        <div class="parallax-layer layer-main" style="background-image: url('{{ url_for('static', filename=main_background) }}');"></div>
-    {% endif %}
-
-    <!-- 小背景区 -->
-    {% for sec in secondary_backgrounds %}
-        {% if sec.endswith('.mp4') %}
-            <video class="parallax-layer layer-secondary"
-                   data-index="{{ loop.index0 }}"
-                   src="{{ url_for('static', filename=sec) }}"
+        <!-- 主背景区 -->
+        {% if main_background.endswith('.mp4') %}
+            <video class="parallax-layer layer-main"
+                   src="{{ url_for('static', filename=main_background) }}"
                    autoplay muted loop playsinline
                    style="object-fit: cover; pointer-events: none;"></video>
         {% else %}
-            <div class="parallax-layer layer-secondary" data-index="{{ loop.index0 }}" style="background-image: url('{{ url_for('static', filename=sec) }}');"></div>
+            <div class="parallax-layer layer-main" style="background-image: url('{{ url_for('static', filename=main_background) }}');"></div>
         {% endif %}
-    {% endfor %}
-</div>
+
+        <!-- 小背景区 -->
+        {% for sec in secondary_backgrounds %}
+            {% if sec.endswith('.mp4') %}
+                <video class="parallax-layer layer-secondary"
+                       data-index="{{ loop.index0 }}"
+                       src="{{ url_for('static', filename=sec) }}"
+                       autoplay muted loop playsinline
+                       style="object-fit: cover; pointer-events: none;"></video>
+            {% else %}
+                <div class="parallax-layer layer-secondary" data-index="{{ loop.index0 }}" style="background-image: url('{{ url_for('static', filename=sec) }}');"></div>
+            {% endif %}
+        {% endfor %}
+    </div>
     <!-- 模糊层 -->
     <div class="main-bg-blur"></div>
 

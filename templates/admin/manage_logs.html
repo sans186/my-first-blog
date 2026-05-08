@@ -1,32 +1,35 @@
 {% extends "base.html" %}
 {% block body_class %}page-admin{% endblock %}
+
 {% block content %}
-<div class="admin-dashboard">
-    <h2>管理日志</h2>
-    {% if logs %}
-    <table style="width:100%; border-collapse: collapse; margin-top:20px;">
-        <tr style="border-bottom:2px solid #ffb6c1;">
-            <th style="padding:10px;">ID</th>
-            <th style="padding:10px;">标题</th>
-            <th style="padding:10px;">日期</th>
-            <th style="padding:10px;">操作</th>
-        </tr>
-        {% for log in logs %}
-        <tr style="border-bottom:1px dashed #ffb6c1;">
-            <td style="padding:10px;">{{ log.id }}</td>
-            <td style="padding:10px;">{{ log.title }}</td>
-            <td style="padding:10px;">{{ log.date }}</td>
-            <td style="padding:10px;">
-                <form method="POST" action="{{ url_for('admin.delete_log', log_id=log.id) }}" style="display:inline;">
-                    <button type="submit" onclick="return confirm('确定删除吗？')" style="background:#ff6b6b; color:white; border:none; padding:5px 15px; border-radius:20px; cursor:pointer;">删除</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
+<div class="admin-wrapper" style="max-width:1000px; margin:50px auto; background:rgba(255,250,245,0.92); padding:30px; border-radius:20px;">
+    <h2 style="color:#5a4a3a; font-weight:400;">日志管理</h2>
+    <a href="{{ url_for('log.new_log') }}" style="display:inline-block; margin-bottom:20px; padding:8px 20px; background:#ead0c8; border-radius:8px; color:#5d4e44; text-decoration:none;">新建日志</a>
+
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr style="border-bottom:1px solid #ddd; text-align:left;">
+                <th style="padding:10px;">ID</th>
+                <th>标题</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr style="border-bottom:1px solid #eee;">
+                <td style="padding:10px;">{{ log.id }}</td>
+                <td>{{ log.title }}</td>
+                <td>{{ log.created_time }}</td>
+                <td>
+                    <a href="{{ url_for('log.edit_log', log_id=log.id) }}" style="color:#8b7355;">编辑</a>
+                    <form method="POST" action="{{ url_for('log.delete_log', log_id=log.id) }}" style="display:inline;" onsubmit="return confirm('确定删除？');">
+                        <button type="submit" style="background:none; border:none; color:#c44; cursor:pointer; margin-left:8px;">删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
     </table>
-    {% else %}
-    <p>暂无日志</p>
-    {% endif %}
-    <a href="{{ url_for('admin.dashboard') }}">← 返回管理面板</a>
 </div>
 {% endblock %}
