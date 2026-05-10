@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body_class %}page-log-list{% endblock %}
+
+{% block extra_css %}
+<style>
+    .log-list-wrapper {
+        max-width: 700px;
+        margin: 100px auto 50px;
+        padding: 0 20px;
+    }
+    .log-list-title {
+        font-family: 'FangSongCustom', serif;
+        font-size: 2.2rem;
+        color: #5c4b3c;
+        border-left: 6px solid #c7a88d;
+        padding-left: 15px;
+        margin-bottom: 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="log-list-wrapper">
+    <h1 class="log-list-title">{{ category }} · 日志</h1>
+
+    {% if logs %}
+    <div class="log-items">
+        {% for log in logs %}
+        <a href="{{ url_for('log.log_detail', log_id=log.id) }}" class="log-list-item">
+            <div class="log-item-left">
+                <span class="log-item-title">{{ log.title }}</span>
+                <span class="log-item-time">{{ log.created_time }}</span>
+            </div>
+            <div class="log-item-arrow">›</div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-message">没有写</div>
+    {% endif %}
+</div>
+{% endblock %}

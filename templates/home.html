@@ -31,21 +31,15 @@
     </div>
 
     <div class="log-section">
-        <div class="log-scroll">
-            {% for log in logs %}
-            <a href="{{ url_for('log.log_detail', log_id=log.id) }}" class="log-card">
-                <div class="log-cover">
-                    {% if log.cover %}
-                        <img src="{{ url_for('static', filename='logs/uploads/' + log.cover) }}" alt="cover" style="object-position: 50% {{ log.cover_position | default('50') }}%;">
-                    {% else %}
-                        <img src="{{ url_for('static', filename='images/cover' ~ log.random_cover_num ~ '.png') }}" alt="default cover" style="object-position: 50% 50%;">
-                    {% endif %}
-                </div>
-                <div class="log-title-frame">
-                    <span class="log-title-text">{{ log.title }}</span>
-                </div>
+        <div class="home-categories">
+            <a href="{{ url_for('log.log_list_by_category', category='生活') }}" class="category-card life-card">
+                <img src="{{ url_for('static', filename='images/live_cover.png') }}" alt="生活" class="category-cover">
+                <div class="category-label">生活</div>
             </a>
-            {% endfor %}
+            <a href="{{ url_for('log.log_list_by_category', category='学习') }}" class="category-card study-card">
+                <img src="{{ url_for('static', filename='images/study_cover.png') }}" alt="学习" class="category-cover">
+                <div class="category-label">学习</div>
+            </a>
         </div>
     </div>
 </div>

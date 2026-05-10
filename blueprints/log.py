@@ -1,10 +1,16 @@
-import os, json, time, bleach, re
+import os, json, time, re
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, abort, session
 from werkzeug.utils import secure_filename
 from bs4 import BeautifulSoup
+from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
+from docx.oxml.ns import qn
+import bleach as html_cleaner
+import shutil
 
 log_bp = Blueprint('log', __name__)
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+ALLOWED_DOCX_EXTENSIONS = {'docx'}
 
 # ---------- 管理员权限装饰器 ----------
 def admin_required(f):
@@ -44,22 +50,72 @@ def write_comments(log_id, comments):
     with open(filepath, 'w', encoding='utf-8') as f:
         json.dump(comments, f, ensure_ascii=False, indent=2)
 
-def sanitize_html(html_content):
-    """白名单过滤，仅保留安全标签"""
-    allowed_tags = ['p', 'strong', 'h2', 'br']
-    return bleach.clean(html_content, tags=allowed_tags, strip=True)
-
-def extract_headings(html_content):
-    """提取 h2 标题文本及 ID"""
-    soup = BeautifulSoup(html_content, 'html.parser')
+def extract_headings_from_html(html_text):
+    """从 HTML 中提取 h1~h6 标签作为目录，生成锚点"""
     headings = []
-    for idx, tag in enumerate(soup.find_all('h2')):
+    soup = BeautifulSoup(html_text, 'html.parser')
+    for tag in soup.find_all(['h1','h2','h3','h4','h5','h6']):
+        level = int(tag.name[1])
         text = tag.get_text(strip=True)
-        if not text:
-            continue
-        anchor = f"heading-{idx}"
-        headings.append({'text': text, 'anchor': anchor})
+        anchor = f"heading-{len(headings)}"
+        headings.append({'text': text, 'anchor': anchor, 'level': level})
     return headings
+
+def convert_docx_to_html(filepath, upload_folder):
+    """将 docx 文件转换为 HTML 字符串，保留软回车、空行，提取图片"""
+    doc = Document(filepath)
+    html_parts = []
+    # 处理段落
+    for para in doc.paragraphs:
+        para_text_parts = []
+        for run in para.runs:
+            run_text = run.text
+            # 查找该 run 中的软回车 (w:br)
+            br_elems = run._element.findall(qn('w:br'))
+            if br_elems:
+                run_text += '<br>' * len(br_elems)
+            para_text_parts.append(run_text)
+        full_text = ''.join(para_text_parts)
+
+        if para.style.name.startswith('Heading'):
+            try:
+                level = int(para.style.name.split()[-1])
+            except:
+                level = 2
+            if full_text.strip():
+                html_parts.append(f'<h{level}>{full_text}</h{level}>')
+            else:
+                html_parts.append('<p><br></p>')
+        else:
+            if full_text.strip():
+                html_parts.append(f'<p>{full_text}</p>')
+            else:
+                html_parts.append('<p><br></p>')
+
+    # 处理图片
+    img_idx = 0
+    for rel in doc.part.rels.values():
+        if "image" in rel.reltype:
+            img = rel.target_part
+            ext = os.path.splitext(img.partname)[1].lstrip('.')
+            if ext.lower() not in ('png', 'jpg', 'jpeg', 'gif', 'webp'):
+                continue
+            img_bytes = img.blob
+            filename = f"docx_{img_idx}_{int(time.time())}.{ext}"
+            filepath_img = os.path.join(upload_folder, filename)
+            os.makedirs(upload_folder, exist_ok=True)
+            with open(filepath_img, 'wb') as f:
+                f.write(img_bytes)
+            html_parts.append(f'<img src="/static/uploads/{filename}" alt="image">')
+            img_idx += 1
+
+    html = '\n'.join(html_parts)
+    # 清洗 HTML
+    allowed_tags = ['h1','h2','h3','h4','h5','h6','p','br','strong','em','u','ol','ul','li','a','img']
+    allowed_attrs = {'a': ['href', 'target'], 'img': ['src', 'alt', 'width', 'height']}
+    clean_html = html_cleaner.clean(html, tags=allowed_tags, attributes=allowed_attrs, strip=True)
+    return clean_html
+
 
 # ---------- 路由 ----------
 @log_bp.route('/')
@@ -81,78 +137,86 @@ def edit_log(log_id):
     return handle_log_editor(log)
 
 def handle_log_editor(existing_log=None):
-    """处理新建或编辑日志的通用函数"""
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
-        content_html = request.form.get('content', '').strip()
-        if not title or not content_html:
-            flash('标题和内容不能为空', 'error')
-            return render_template('log_editor.html', log=existing_log)
+        category = request.form.get('category', '').strip()
+        if not title:
+            flash('标题不能为空', 'error')
+            return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
+        if category not in ('生活', '学习'):
+            flash('请选择分区', 'error')
+            return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
-        # 清洗 HTML
-        clean_content = sanitize_html(content_html)
+        content_html = ''
+        source_docx_filename = None
+        docx_file = request.files.get('docx')
+        old_docx = existing_log.get('source_docx') if existing_log else None
 
-        # 处理封面图片
-        cover_file = request.files.get('cover')
-        cover_filename = None
-        cover_position = request.form.get('cover_position', '50')
-        # 确保是 0-100 的数字
-        try:
-            cover_position = str(int(cover_position))
-            if int(cover_position) < 0 or int(cover_position) > 100:
-                cover_position = '50'
-        except ValueError:
-            cover_position = '50'
-
-        old_cover = existing_log.get('cover') if existing_log else None
-
-        if cover_file and cover_file.filename != '':
-            if allowed_file(cover_file.filename):
-                filename = secure_filename(cover_file.filename)
+        if docx_file and docx_file.filename != '':
+            if '.' in docx_file.filename and docx_file.filename.rsplit('.',1)[1].lower() == 'docx':
+                filename = secure_filename(docx_file.filename)
                 timestamp = str(int(time.time()))
-                cover_filename = f"{timestamp}_{filename}"
-                cover_path = os.path.join(current_app.config['UPLOAD_FOLDER'], cover_filename)
-                cover_file.save(cover_path)
-                # 删除旧封面（如果存在且不同）
-                if existing_log and old_cover and old_cover != cover_filename:
-                    old_path = os.path.join(current_app.config['UPLOAD_FOLDER'], old_cover)
+                source_name = f"{timestamp}_{filename}"
+                docx_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'documents')
+                os.makedirs(docx_dir, exist_ok=True)
+                docx_path = os.path.join(docx_dir, source_name)
+                docx_file.save(docx_path)
+                source_docx_filename = source_name
+
+                try:
+                    content_html = convert_docx_to_html(docx_path, current_app.config['UPLOAD_FOLDER'])
+                except PackageNotFoundError:
+                    flash('无法读取 docx 文件，可能已损坏', 'error')
+                    return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
+                except Exception as e:
+                    flash(f'文档转换出错: {str(e)}', 'error')
+                    return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
+
+                if existing_log and old_docx and old_docx != source_docx_filename:
+                    old_path = os.path.join(docx_dir, old_docx)
                     if os.path.exists(old_path):
                         os.remove(old_path)
             else:
-                flash('不支持的图片格式，请上传 jpg/png/gif/webp', 'error')
-                return render_template('log_editor.html', log=existing_log)
+                flash('只支持 .docx 格式的文件', 'error')
+                return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
         else:
-            # 没有上传新封面，编辑时保留旧封面
-            cover_filename = old_cover if existing_log else None
+            if existing_log:
+                content_html = existing_log.get('content', '')
+                source_docx_filename = existing_log.get('source_docx')
+            else:
+                flash('请上传 docx 文件', 'error')
+                return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
         logs = read_logs()
         if existing_log:
-            # 更新已有日志
-            existing_log['title'] = title
-            existing_log['content'] = clean_content
-            existing_log['cover'] = cover_filename
-            existing_log['cover_position'] = cover_position
-            existing_log['updated_time'] = time.strftime("%Y-%m-%d %H:%M:%S")
-            write_logs(logs)
-            flash('日志修改成功！', 'success')
-            return redirect(url_for('log.log_detail', log_id=existing_log['id']))
+            # 使用索引更新以确保数据写入
+            for i, item in enumerate(logs):
+                if item['id'] == existing_log['id']:
+                    logs[i]['title'] = title
+                    logs[i]['content'] = content_html
+                    logs[i]['source_docx'] = source_docx_filename
+                    logs[i]['category'] = category
+                    logs[i]['updated_time'] = time.strftime("%Y-%m-%d %H:%M:%S")
+                    write_logs(logs)
+                    flash('日志修改成功！', 'success')
+                    return redirect(url_for('log.log_detail', log_id=existing_log['id']))
+            abort(500)
         else:
-            # 新建日志
+            new_id = max((item.get('id', 0) for item in logs), default=0) + 1
             new_entry = {
-                "id": max((item.get('id', 0) for item in logs), default=0) + 1,
+                "id": new_id,
                 "title": title,
-                "content": clean_content,
-                "cover": cover_filename,
-                "cover_position": cover_position,
+                "content": content_html,
+                "source_docx": source_docx_filename,
+                "category": category,
                 "created_time": time.strftime("%Y-%m-%d %H:%M:%S")
             }
             logs.append(new_entry)
             write_logs(logs)
             flash('日志创建成功！', 'success')
-            return redirect(url_for('main.home'))
+            return redirect(url_for('log.log_list_by_category', category=category))
 
-    # GET 请求
-    return render_template('log_editor.html', log=existing_log)
+    return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
 @log_bp.route('/<int:log_id>')
 def log_detail(log_id):
@@ -160,16 +224,7 @@ def log_detail(log_id):
     log = next((item for item in logs if item.get('id') == log_id), None)
     if log is None:
         abort(404)
-
-    # 提取标题并给 h2 添加 id
-    soup = BeautifulSoup(log['content'], 'html.parser')
-    headings = []
-    for idx, tag in enumerate(soup.find_all('h2')):
-        anchor = f"heading-{idx}"
-        tag['id'] = anchor
-        headings.append({'text': tag.get_text(strip=True), 'anchor': anchor})
-    log['content'] = str(soup)   # 覆盖为带 id 的 HTML
-
+    headings = extract_headings_from_html(log.get('content', ''))
     comments = read_comments(log_id)
     comments = list(reversed(comments))
     return render_template('log_detail.html', log=log, headings=headings, comments=comments)
@@ -177,15 +232,14 @@ def log_detail(log_id):
 @log_bp.route('/<int:log_id>/delete', methods=['POST'])
 @admin_required
 def delete_log(log_id):
-    # ... 保留原有删除逻辑 ...
     logs = read_logs()
     log = next((item for item in logs if item.get('id') == log_id), None)
     if log is None:
         abort(404)
-    if log.get('cover'):
-        cover_path = os.path.join(current_app.config['UPLOAD_FOLDER'], log['cover'])
-        if os.path.exists(cover_path):
-            os.remove(cover_path)
+    if log.get('source_docx'):
+        docx_path = os.path.join(current_app.config['UPLOAD_FOLDER'], 'documents', log['source_docx'])
+        if os.path.exists(docx_path):
+            os.remove(docx_path)
     logs = [item for item in logs if item.get('id') != log_id]
     write_logs(logs)
     flash('日志已删除', 'success')
@@ -198,7 +252,6 @@ def add_comment(log_id):
     if not text:
         flash('评论不能为空', 'error')
         return redirect(url_for('log.log_detail', log_id=log_id))
-
     is_author = session.get('admin_logged_in', False)
     comments = read_comments(log_id)
     comments.append({
@@ -209,3 +262,12 @@ def add_comment(log_id):
     write_comments(log_id, comments)
     flash('评论发表成功', 'success')
     return redirect(url_for('log.log_detail', log_id=log_id))
+
+@log_bp.route('/category/<category>')
+def log_list_by_category(category):
+    if category not in ('生活', '学习'):
+        abort(404)
+    logs = read_logs()
+    category_logs = [log for log in logs if log.get('category') == category]
+    category_logs.sort(key=lambda x: x.get('created_time', ''), reverse=True)
+    return render_template('log_list.html', category=category, logs=category_logs)
