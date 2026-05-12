@@ -62,37 +62,42 @@ def extract_headings_from_html(html_text):
     return headings
 
 def convert_docx_to_html(filepath, upload_folder):
-    """将 docx 文件转换为 HTML 字符串，保留软回车、空行，提取图片"""
+    """将 docx 文件转换为 HTML 字符串，保留软回车、空行，提取图片；一号字体=标题"""
     doc = Document(filepath)
     html_parts = []
-    # 处理段落
+    # 一号字体对应磅值：26磅
+    TITLE_FONT_SIZE_PT = 26
+
     for para in doc.paragraphs:
         para_text_parts = []
+        is_title = False
+        # 判断段落是否为【一号字体】（只要有一个run是一号字体，整段当标题）
         for run in para.runs:
+            # 读取run的字体大小
+            try:
+                if run.font.size.pt == TITLE_FONT_SIZE_PT:
+                    is_title = True
+            except:
+                pass
+            # 处理软回车
             run_text = run.text
-            # 查找该 run 中的软回车 (w:br)
             br_elems = run._element.findall(qn('w:br'))
             if br_elems:
                 run_text += '<br>' * len(br_elems)
             para_text_parts.append(run_text)
-        full_text = ''.join(para_text_parts)
+        full_text = ''.join(para_text_parts).strip()
 
-        if para.style.name.startswith('Heading'):
-            try:
-                level = int(para.style.name.split()[-1])
-            except:
-                level = 2
-            if full_text.strip():
-                html_parts.append(f'<h{level}>{full_text}</h{level}>')
-            else:
-                html_parts.append('<p><br></p>')
+        # 一号字体 → 标题h2
+        if is_title and full_text:
+            html_parts.append(f'<h2>{full_text}</h2>')
         else:
-            if full_text.strip():
+            # 有内容 → p标签；空段落 → 保留空行
+            if full_text:
                 html_parts.append(f'<p>{full_text}</p>')
             else:
                 html_parts.append('<p><br></p>')
 
-    # 处理图片
+    # 处理图片（不变）
     img_idx = 0
     for rel in doc.part.rels.values():
         if "image" in rel.reltype:
@@ -110,7 +115,7 @@ def convert_docx_to_html(filepath, upload_folder):
             img_idx += 1
 
     html = '\n'.join(html_parts)
-    # 清洗 HTML
+    # 清洗HTML：保留br、p、h2等，确保空行不被删
     allowed_tags = ['h1','h2','h3','h4','h5','h6','p','br','strong','em','u','ol','ul','li','a','img']
     allowed_attrs = {'a': ['href', 'target'], 'img': ['src', 'alt', 'width', 'height']}
     clean_html = html_cleaner.clean(html, tags=allowed_tags, attributes=allowed_attrs, strip=True)

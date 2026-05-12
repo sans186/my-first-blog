@@ -3,12 +3,19 @@
 
 {% block extra_css %}
 <style>
-    /* 自定义仿宋体（如果你已有 @font-face 可保留） */
+    <style>
+    /* 自定义仿宋体 */
     @font-face {
         font-family: 'FangSongCustom';
         src: url("{{ url_for('static', filename='fonts/仿宋_常规.ttf') }}") format('truetype');
         font-weight: normal; font-style: normal;
     }
+
+    /* 👇 小标题大小调节参数：直接改这个数字即可（1.8rem=默认大小） */
+    :root {
+        --subtitle-size: 1.8rem;
+    }
+
     .detail-wrapper {
         max-width: 50%;
         margin: 90px auto 50px;
@@ -20,6 +27,11 @@
         font-size: 1rem;
         display: inline-block;
         margin-bottom: 20px;
+        transition: all 0.2s;
+    }
+    .back-link:hover {
+        color: #b39274;
+        transform: translateX(-3px);
     }
     .detail-card {
         background: rgba(255,250,245,0.92);
@@ -36,6 +48,7 @@
         color: #5c4b3c;
         margin-bottom: 10px;
         line-height: 1.3;
+        text-align: center;
     }
     .detail-meta {
         font-size: 0.9rem;
@@ -47,39 +60,36 @@
         justify-content: space-between;
         align-items: center;
     }
-    .download-docx {
-        font-size: 0.9rem;
-        color: #c7a88d;
-        text-decoration: none;
-        border: 1px solid #c7a88d;
-        padding: 4px 12px;
-        border-radius: 20px;
-        transition: background 0.2s, color 0.2s;
-    }
-    .download-docx:hover {
-        background: #c7a88d;
-        color: #fff;
-    }
+
+    /* 核心：正文样式 + 首行空两格 + 正常1行空行 */
     .detail-content {
         font-family: 'FangSongCustom', serif;
         font-size: 1.1rem;
-        line-height: 0.3;
+        line-height: 1.8;
         color: #3a2a2a;
-        letter-spacing: 0.2;
+        letter-spacing: 0.5px;
     }
-    .detail-content h1, .detail-content h2, .detail-content h3 {
-        font-family: 'FangSongCustom', serif;
-        margin-top: 0.6em;
-        margin-bottom: 1.5em;
-        margin-left: 0.5em;
-        color: #5c4b3c;
-    }
-    .detail-content h1 { font-size: 2rem; }
-    .detail-content h2 { font-size: 1.7rem; }
-    .detail-content h3 { font-size: 1.4rem; }
+    /* 段落首行缩进2格 + 标准间距 */
     .detail-content p {
-        margin-bottom: 1.2em;
+        text-indent: 2em;
+        margin-bottom: 1.0em;
+        text-align: justify;
     }
+
+    /* 👇 一号字体小标题：可调节大小 + 美化线条 + 明显区分正文 */
+    .detail-content h2 {
+        font-family: 'FangSongCustom', serif;
+        font-size: var(--subtitle-size); /* 大小可调 */
+        color: #5c4b3c;
+        font-weight: bold;
+        line-height: 1.4;
+        /* 美化装饰线条 */
+        padding: 0.3em 0.5em;
+        border-left: 5px solid #c7a88d;
+        border-bottom: 2px solid rgba(199,168,141,0.3);
+        margin: 1.8em 0 1em;
+    }
+
     .detail-content img {
         max-width: 100%;
         height: auto;
@@ -91,7 +101,8 @@
         padding-left: 1.5em;
         margin-bottom: 1.2em;
     }
-    /* 右侧导航 */
+
+    /* 右侧目录导航（美化小标题） */
     .side-nav {
         position: fixed;
         right: 20px;
@@ -114,20 +125,26 @@
         margin-bottom: 12px;
         border-bottom: 1px solid rgba(199,168,141,0.4);
         padding-bottom: 6px;
+        text-align: center;
     }
     .side-nav a {
         display: block;
-        padding: 6px 0;
+        padding: 8px 10px;
         color: #7a6858;
         text-decoration: none;
-        font-size: 0.9rem;
-        transition: color 0.2s, padding-left 0.2s;
+        font-size: 0.95rem;
+        font-family: 'FangSongCustom', serif;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        transition: all 0.2s ease;
     }
     .side-nav a:hover {
-        color: #c7a88d;
-        padding-left: 5px;
+        color: #fff;
+        background: #c7a88d;
+        padding-left: 15px;
     }
-    /* 评论区 */
+
+    /* 评论区（无修改） */
     .comment-section {
         margin-top: 50px;
         background: rgba(255,250,245,0.85);
@@ -151,6 +168,7 @@
         font-size: 1rem;
         margin-bottom: 10px;
         resize: vertical;
+        line-height: 1.6;
     }
     .comment-form button {
         background: #c7a88d;
@@ -181,6 +199,7 @@
     }
     .comment-text {
         color: #3a2a2a;
+        line-height: 1.6;
     }
     .author-badge {
         background: #c7a88d;
@@ -193,6 +212,7 @@
     @media (max-width: 800px) {
         .side-nav { display: none; }
         .detail-wrapper { max-width: 100%; }
+        .detail-card { padding: 30px 25px; }
     }
 </style>
 {% endblock %}
@@ -218,12 +238,6 @@
         <div class="detail-content" id="detail-html">
             {{ log.content | safe }}
         </div>
-        {% if session.get('admin_logged_in') %}
-        <div class="detail-actions" style="margin-top:30px; text-align:right;">
-            <a href="{{ url_for('log.edit_log', log_id=log.id) }}" class="delete-btn" style="background:none; border:2px solid #c7a88d; color:#c7a88d;">编辑</a>
-            <button onclick="confirmDelete({{ log.id }})" class="delete-btn">删除</button>
-        </div>
-        {% endif %}
     </article>
 
     <!-- 评论区块 -->
