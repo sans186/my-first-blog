@@ -1,0 +1,100 @@
+/*
+ * Utility Styles
+ * 工具类和公共样式
+ */
+
+/* 清除浮动 */
+.clearfix::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+/* 文本居中 */
+.text-center {
+    text-align: center;
+}
+
+/* 文本左对齐 */
+.text-left {
+    text-align: left;
+}
+
+/* 文本右对齐 */
+.text-right {
+    text-align: right;
+}
+
+/* 隐藏元素 */
+.hidden {
+    display: none;
+}
+
+/* 响应式工具类 */
+@media (max-width: 640px) {
+    .hide-mobile {
+        display: none;
+    }
+}
+
+@media (min-width: 641px) {
+    .hide-desktop {
+        display: none;
+    }
+}
+
+/* 动画类 */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* 过渡效果 */
+.transition-all {
+    transition: all 0.3s ease;
+}
+
+/* 阴影效果 */
+.shadow-sm {
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.shadow-md {
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.shadow-lg {
+    box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+}
+
+/* 边距工具类 */
+.m-0 { margin: 0 !important; }
+.m-1 { margin: 0.25rem !important; }
+.m-2 { margin: 0.5rem !important; }
+.m-3 { margin: 1rem !important; }
+.m-4 { margin: 1.5rem !important; }
+.m-5 { margin: 3rem !important; }
+
+.p-0 { padding: 0 !important; }
+.p-1 { padding: 0.25rem !important; }
+.p-2 { padding: 0.5rem !important; }
+.p-3 { padding: 1rem !important; }
+.p-4 { padding: 1.5rem !important; }
+.p-5 { padding: 3rem !important; }
+
+/* 颜色工具类 */
+.text-primary { color: #5c4b3c !important; }
+.text-secondary { color: #7a6858 !important; }
+.text-accent { color: #c7a88d !important; }
+
+.bg-primary { background-color: #5c4b3c !important; }
+.bg-secondary { background-color: #f5f0e8 !important; }
+.bg-accent { background-color: #c7a88d !important; }

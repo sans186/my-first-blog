@@ -2,15 +2,14 @@ import os, json, time, re
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, abort, session
 from werkzeug.utils import secure_filename
 from bs4 import BeautifulSoup
-from docx import Document
-from docx.opc.exceptions import PackageNotFoundError
-from docx.oxml.ns import qn
 import bleach as html_cleaner
-import shutil
+import markdown
+import pygments
+from pygments.lexers import get_all_lexers
 
 log_bp = Blueprint('log', __name__)
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
-ALLOWED_DOCX_EXTENSIONS = {'docx'}
+ALLOWED_MD_EXTENSIONS = {'md'}
 
 # ---------- 管理员权限装饰器 ----------
 def admin_required(f):
@@ -24,6 +23,9 @@ def admin_required(f):
     return decorated
 
 def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[-1].lower() in ALLOWED_EXTENSIONS
+
+def allowed_image_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[-1].lower() in ALLOWED_EXTENSIONS
 
 def read_logs():
@@ -51,75 +53,66 @@ def write_comments(log_id, comments):
         json.dump(comments, f, ensure_ascii=False, indent=2)
 
 def extract_headings_from_html(html_text):
-    """从 HTML 中提取 h1~h6 标签作为目录，生成锚点"""
+    """从 HTML 中提取 h1 和 h2 标签作为目录，生成锚点"""
     headings = []
     soup = BeautifulSoup(html_text, 'html.parser')
-    for tag in soup.find_all(['h1','h2','h3','h4','h5','h6']):
+
+    heading_tags = soup.find_all(['h1', 'h2'])
+    for tag in heading_tags:
         level = int(tag.name[1])
         text = tag.get_text(strip=True)
         anchor = f"heading-{len(headings)}"
         headings.append({'text': text, 'anchor': anchor, 'level': level})
+
     return headings
 
-def convert_docx_to_html(filepath, upload_folder):
-    """将 docx 文件转换为 HTML 字符串，保留软回车、空行，提取图片；一号字体=标题"""
-    doc = Document(filepath)
-    html_parts = []
-    # 一号字体对应磅值：26磅
-    TITLE_FONT_SIZE_PT = 26
+def pygments_highlight(code, lang, classes='highlight'):
+    """使用Pygments进行语法高亮"""
+    if not lang or lang not in [l[0] for l in get_all_lexers()]:
+        # 如果没有指定语言或语言不支持，使用text
+        lang = 'text'
 
-    for para in doc.paragraphs:
-        para_text_parts = []
-        is_title = False
-        # 判断段落是否为【一号字体】（只要有一个run是一号字体，整段当标题）
-        for run in para.runs:
-            # 读取run的字体大小
-            try:
-                if run.font.size.pt == TITLE_FONT_SIZE_PT:
-                    is_title = True
-            except:
-                pass
-            # 处理软回车
-            run_text = run.text
-            br_elems = run._element.findall(qn('w:br'))
-            if br_elems:
-                run_text += '<br>' * len(br_elems)
-            para_text_parts.append(run_text)
-        full_text = ''.join(para_text_parts).strip()
+    try:
+        lexer = get_all_lexers()[0][1]  # 默认使用第一个lexer
+        for name, aliases, _ in get_all_lexers():
+            if lang in aliases:
+                lexer = name
+                break
 
-        # 一号字体 → 标题h2
-        if is_title and full_text:
-            html_parts.append(f'<h2>{full_text}</h2>')
-        else:
-            # 有内容 → p标签；空段落 → 保留空行
-            if full_text:
-                html_parts.append(f'<p>{full_text}</p>')
-            else:
-                html_parts.append('<p><br></p>')
+        formatter = pygments.formatters.HtmlFormatter(style='github', cssclass=classes)
+        return pygments.highlight(code, lexer, formatter)
+    except:
+        # 如果高亮失败，返回原始代码
+        return f'<code class="{classes}">{html.escape(code)}</code>'
 
-    # 处理图片（不变）
-    img_idx = 0
-    for rel in doc.part.rels.values():
-        if "image" in rel.reltype:
-            img = rel.target_part
-            ext = os.path.splitext(img.partname)[1].lstrip('.')
-            if ext.lower() not in ('png', 'jpg', 'jpeg', 'gif', 'webp'):
-                continue
-            img_bytes = img.blob
-            filename = f"docx_{img_idx}_{int(time.time())}.{ext}"
-            filepath_img = os.path.join(upload_folder, filename)
-            os.makedirs(upload_folder, exist_ok=True)
-            with open(filepath_img, 'wb') as f:
-                f.write(img_bytes)
-            html_parts.append(f'<img src="/static/uploads/{filename}" alt="image">')
-            img_idx += 1
+def convert_md_to_html(filepath, upload_folder):
+    """将 Markdown 文件转换为 HTML"""
+    with open(filepath, 'r', encoding='utf-8') as f:
+        md_content = f.read()
 
-    html = '\n'.join(html_parts)
-    # 清洗HTML：保留br、p、h2等，确保空行不被删
-    allowed_tags = ['h1','h2','h3','h4','h5','h6','p','br','strong','em','u','ol','ul','li','a','img']
-    allowed_attrs = {'a': ['href', 'target'], 'img': ['src', 'alt', 'width', 'height']}
+    # 转换 Markdown 到 HTML
+    html = markdown.markdown(
+        md_content,
+        extensions=[
+            'markdown.extensions.tables',
+            'markdown.extensions.fenced_code',
+            'markdown.extensions.toc'
+        ]
+    )
+
+    # 清洗HTML，保留 Markdown 转换的所有标签
+    allowed_tags = ['h1','h2','h3','h4','h5','h6','p','br','strong','em','u','ol','ul','li','a','img','code','pre','blockquote','hr','table','thead','tbody','tr','th','td','div','span']
+    allowed_attrs = {
+        'a': ['href', 'target'],
+        'img': ['src', 'alt', 'width', 'height', 'class'],
+        'code': ['class'],
+        'pre': ['class'],
+        'div': ['class'],
+        'span': ['class']
+    }
     clean_html = html_cleaner.clean(html, tags=allowed_tags, attributes=allowed_attrs, strip=True)
     return clean_html
+
 
 
 # ---------- 路由 ----------
@@ -145,6 +138,7 @@ def handle_log_editor(existing_log=None):
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         category = request.form.get('category', '').strip()
+
         if not title:
             flash('标题不能为空', 'error')
             return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
@@ -153,43 +147,88 @@ def handle_log_editor(existing_log=None):
             return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
         content_html = ''
-        source_docx_filename = None
-        docx_file = request.files.get('docx')
-        old_docx = existing_log.get('source_docx') if existing_log else None
+        source_md_filename = None
+        md_file = request.files.get('md')
+        old_md = existing_log.get('source_md') if existing_log else None
 
-        if docx_file and docx_file.filename != '':
-            if '.' in docx_file.filename and docx_file.filename.rsplit('.',1)[1].lower() == 'docx':
-                filename = secure_filename(docx_file.filename)
+        # 处理图片上传
+        images = request.files.getlist('images')
+        uploaded_images = []
+
+        if images:
+            images_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'images')
+            os.makedirs(images_dir, exist_ok=True)
+
+            for img in images:
+                if img and img.filename != '':
+                    if allowed_image_file(img.filename):
+                        filename = secure_filename(img.filename)
+                        timestamp = str(int(time.time()))
+                        unique_name = f"{timestamp}_{filename}"
+                        img_path = os.path.join(images_dir, unique_name)
+                        img.save(img_path)
+
+                        # 保存相对路径用于md中的引用
+                        relative_path = f"uploads/images/{unique_name}"
+                        uploaded_images.append(relative_path)
+
+        # 处理 Markdown 文件上传
+        if md_file and md_file.filename != '':
+            if '.' in md_file.filename and md_file.filename.rsplit('.',1)[1].lower() == 'md':
+                filename = secure_filename(md_file.filename)
                 timestamp = str(int(time.time()))
                 source_name = f"{timestamp}_{filename}"
-                docx_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'documents')
-                os.makedirs(docx_dir, exist_ok=True)
-                docx_path = os.path.join(docx_dir, source_name)
-                docx_file.save(docx_path)
-                source_docx_filename = source_name
+                md_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'markdown')
+                os.makedirs(md_dir, exist_ok=True)
+                md_path = os.path.join(md_dir, source_name)
+                md_file.save(md_path)
+                source_md_filename = source_name
 
                 try:
-                    content_html = convert_docx_to_html(docx_path, current_app.config['UPLOAD_FOLDER'])
-                except PackageNotFoundError:
-                    flash('无法读取 docx 文件，可能已损坏', 'error')
-                    return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
+                    content_html = convert_md_to_html(md_path, current_app.config['UPLOAD_FOLDER'])
                 except Exception as e:
-                    flash(f'文档转换出错: {str(e)}', 'error')
+                    flash(f'Markdown 转换出错: {str(e)}', 'error')
                     return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
-                if existing_log and old_docx and old_docx != source_docx_filename:
-                    old_path = os.path.join(docx_dir, old_docx)
+                if existing_log and old_md and old_md != source_md_filename:
+                    old_path = os.path.join(md_dir, old_md)
                     if os.path.exists(old_path):
                         os.remove(old_path)
             else:
-                flash('只支持 .docx 格式的文件', 'error')
+                flash('只支持 .md 格式的文件', 'error')
                 return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
         else:
             if existing_log:
+                # 如果没有上传新的md文件，保持原有内容
                 content_html = existing_log.get('content', '')
-                source_docx_filename = existing_log.get('source_docx')
+                source_md_filename = existing_log.get('source_md')
+
+                # 如果上传了新图片，需要更新md文件中的图片引用
+                if uploaded_images and existing_log.get('source_md'):
+                    # 读取原始md文件
+                    md_path = os.path.join(current_app.config['UPLOAD_FOLDER'], 'markdown', source_md_filename)
+                    if os.path.exists(md_path):
+                        with open(md_path, 'r', encoding='utf-8') as f:
+                            md_content = f.read()
+
+                        # 将md中的本地图片路径替换为上传的图片路径
+                        for img_path in uploaded_images:
+                            # 查找 md 中的图片引用并替换
+                            md_content = re.sub(r'!\[.*?\]\(.*?/(images/.*?\.(png|jpg|jpeg|gif|webp))\)',
+                                              f'![图片]({img_path})',
+                                              md_content)
+
+                        # 保存更新后的md文件
+                        with open(md_path, 'w', encoding='utf-8') as f:
+                            f.write(md_content)
+
+                        # 重新转换HTML
+                        try:
+                            content_html = convert_md_to_html(md_path, current_app.config['UPLOAD_FOLDER'])
+                        except Exception as e:
+                            flash(f'更新Markdown图片引用出错: {str(e)}', 'error')
             else:
-                flash('请上传 docx 文件', 'error')
+                flash('请上传 .md 文件', 'error')
                 return render_template('log_editor.html', log=existing_log, categories=['生活','学习'])
 
         logs = read_logs()
@@ -199,8 +238,9 @@ def handle_log_editor(existing_log=None):
                 if item['id'] == existing_log['id']:
                     logs[i]['title'] = title
                     logs[i]['content'] = content_html
-                    logs[i]['source_docx'] = source_docx_filename
+                    logs[i]['source_md'] = source_md_filename
                     logs[i]['category'] = category
+                    # 保持原有的创建时间，只更新修改时间
                     logs[i]['updated_time'] = time.strftime("%Y-%m-%d %H:%M:%S")
                     write_logs(logs)
                     flash('日志修改成功！', 'success')
@@ -212,7 +252,7 @@ def handle_log_editor(existing_log=None):
                 "id": new_id,
                 "title": title,
                 "content": content_html,
-                "source_docx": source_docx_filename,
+                "source_md": source_md_filename,
                 "category": category,
                 "created_time": time.strftime("%Y-%m-%d %H:%M:%S")
             }
@@ -241,10 +281,10 @@ def delete_log(log_id):
     log = next((item for item in logs if item.get('id') == log_id), None)
     if log is None:
         abort(404)
-    if log.get('source_docx'):
-        docx_path = os.path.join(current_app.config['UPLOAD_FOLDER'], 'documents', log['source_docx'])
-        if os.path.exists(docx_path):
-            os.remove(docx_path)
+    if log.get('source_md'):
+        md_path = os.path.join(current_app.config['UPLOAD_FOLDER'], 'markdown', log['source_md'])
+        if os.path.exists(md_path):
+            os.remove(md_path)
     logs = [item for item in logs if item.get('id') != log_id]
     write_logs(logs)
     flash('日志已删除', 'success')

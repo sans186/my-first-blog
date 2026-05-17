@@ -1,0 +1,22 @@
+/*
+ * Main CSS File
+ * 引入所有CSS模块
+ */
+
+/* Import all CSS modules */
+@import url('layout.css');
+@import url('typography.css');
+@import url('navigation.css');
+@import url('components.css');
+@import url('comments.css');
+@import url('utilities.css');
+
+/* Global styles */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'FangSongCustom', serif;
+    background-color: #faf8f3;
+    color: #3a2a2a;
+    line-height: 1.6;
+}

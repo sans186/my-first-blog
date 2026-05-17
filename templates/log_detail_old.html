@@ -1,0 +1,628 @@
+{% extends "base.html" %}
+{% block body_class %}page-detail{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 自定义仿宋体 */
+    @font-face {
+        font-family: 'FangSongCustom';
+        src: url("{{ url_for('static', filename='fonts/仿宋_常规.ttf') }}") format('truetype');
+        font-weight: normal; font-style: normal;
+    }
+
+    /* 👇 小标题大小调节参数：直接改这个数字即可（1.8rem=默认大小） */
+    :root {
+        --subtitle-size: 1.8rem;
+    }
+
+    .detail-wrapper {
+        max-width: 800px; /* 优化宽度，确保44字符一行 */
+        margin: 90px auto 50px;
+        padding: 0 20px;
+    }
+    .back-link {
+        color: #c7a88d;
+        text-decoration: none;
+        font-size: 1rem;
+        display: inline-block;
+        margin-bottom: 20px;
+        transition: all 0.2s;
+    }
+    .back-link:hover {
+        color: #b39274;
+        transform: translateX(-3px);
+    }
+    .detail-card {
+        background: rgba(255,250,245,0.92);
+        backdrop-filter: blur(10px);
+        border-radius: 28px;
+        padding: 50px 60px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.06);
+        border: 1px solid rgba(220,200,180,0.3);
+        position: relative;
+    }
+    .detail-title {
+        font-family: 'FangSongCustom', serif;
+        font-size: 2.4rem;
+        color: #5c4b3c;
+        margin-bottom: 10px;
+        line-height: 1.3;
+        text-align: center;
+    }
+    .detail-meta {
+        font-size: 0.9rem;
+        color: #b8a99a;
+        margin-bottom: 30px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(199,168,141,0.3);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* 核心：正文样式 + 首行空两格 */
+    .detail-content {
+        font-family: 'FangSongCustom', serif;
+        font-size: 1.125rem; /* 略微增大字体，优化阅读体验 */
+        line-height: 1.8;
+        color: #3a2a2a;
+        letter-spacing: 0.02em; /* 减少字间距，让44字符显示更好 */
+    }
+    /* 段落首行缩进2格 */
+    .detail-content p {
+        text-indent: 2em;
+        margin-bottom: 0;
+        text-align: justify;
+        line-height: 1.8;
+    }
+    /* 调整段落间距 */
+    .detail-content p + p {
+        margin-top: 0.8em;
+    }
+
+    /* 👇 标题样式 */
+    .detail-content h1 {
+        font-family: 'FangSongCustom', serif;
+        font-size: var(--subtitle-size); /* 大小可调 */
+        color: #5c4b3c;
+        font-weight: bold;
+        line-height: 1.4;
+        /* 美化装饰线条 */
+        padding: 0.3em 0.5em;
+        border-left: 5px solid #c7a88d;
+        border-bottom: 2px solid rgba(199,168,141,0.3);
+        margin: 1.8em 0 1em;
+    }
+    .detail-content h2 {
+        font-family: 'FangSongCustom', serif;
+        font-size: calc(var(--subtitle-size) * 0.9); /* 大小可调 */
+        color: #5c4b3c;
+        font-weight: bold;
+        line-height: 1.4;
+        /* 美化装饰线条 */
+        padding: 0.3em 0.5em;
+        border-left: 4px solid #c7a88d;
+        border-bottom: 1px solid rgba(199,168,141,0.3);
+        margin: 1.5em 0 0.8em;
+    }
+    .detail-content h3 {
+        font-family: 'FangSongCustom', serif;
+        font-size: calc(var(--subtitle-size) * 0.8);
+        color: #5c4b3c;
+        font-weight: bold;
+        margin: 1.2em 0 0.6em;
+    }
+    .detail-content h4,
+    .detail-content h5,
+    .detail-content h6 {
+        font-family: 'FangSongCustom', serif;
+        font-size: calc(var(--subtitle-size) * 0.7);
+        color: #5c4b3c;
+        font-weight: bold;
+        margin: 1em 0 0.5em;
+    }
+
+    .detail-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 14px;
+        margin: 15px 0;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .detail-content ul, .detail-content ol {
+        padding-left: 1.8em;
+        margin-bottom: 0.8em;
+    }
+    .detail-content li {
+        margin-bottom: 0.3em;
+    }
+    .detail-content blockquote {
+        border-left: 4px solid #c7a88d;
+        padding-left: 1em;
+        margin: 1em 0;
+        color: #7a6858;
+        font-style: italic;
+    }
+    .detail-content code {
+        background-color: rgba(60, 60, 60, 0.9);
+        color: #f1f1f1;
+        padding: 3px 6px;
+        border-radius: 6px;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 0.9em;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .detail-content pre {
+        background-color: #2d2d2d;
+        padding: 1.5em;
+        border-radius: 12px;
+        overflow-x: auto;
+        margin: 2em 0;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        position: relative;
+    }
+    .detail-content pre code {
+        background-color: transparent;
+        padding: 0;
+        color: #f1f1f1;
+        font-size: 0.95em;
+    }
+    /* 代码块标题 */
+    .detail-content pre::before {
+        content: '代码';
+        position: absolute;
+        top: -12px;
+        left: 15px;
+        background: #c7a88d;
+        color: white;
+        padding: 2px 10px;
+        border-radius: 4px;
+        font-size: 0.8em;
+        font-family: 'FangSongCustom', serif;
+    }
+    /* 行号样式 */
+    .detail-content pre.line-numbers {
+        counter-reset: line;
+        padding-left: 3.5em;
+    }
+    .detail-content pre.line-numbers code {
+        counter-reset: line;
+    }
+    .detail-content pre.line-numbers code::before {
+        content: counter(line);
+        counter-increment: line;
+        color: rgba(255, 255, 255, 0.5);
+        display: inline-block;
+        width: 2em;
+        margin-right: 1em;
+        border-right: 1px solid rgba(255, 255, 255, 0.2);
+        text-align: right;
+        padding-right: 1em;
+    }
+    .detail-content table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 1em 0;
+    }
+    .detail-content th,
+    .detail-content td {
+        border: 1px solid #e0d3c5;
+        padding: 8px 12px;
+        text-align: left;
+    }
+    .detail-content th {
+        background-color: rgba(199,168,141,0.2);
+        font-weight: bold;
+    }
+    .detail-content hr {
+        border: none;
+        border-top: 1px solid rgba(199,168,141,0.3);
+        margin: 2em 0;
+    }
+    .detail-content strong {
+        font-weight: bold;
+    }
+    .detail-content em {
+        font-style: italic;
+    }
+
+    /* 右侧目录导航（美化小标题） */
+    .side-nav {
+        position: fixed;
+        right: 20px;
+        top: 140px;
+        width: 240px;
+        background: rgba(255,250,245,0.96);
+        backdrop-filter: blur(12px);
+        border-radius: 20px;
+        padding: 25px 20px;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.1);
+        border: 1px solid rgba(220,200,180,0.4);
+        z-index: 500;
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+    .side-nav h4 {
+        font-family: 'FangSongCustom', serif;
+        font-size: 1.2rem;
+        color: #5c4b3c;
+        margin-bottom: 20px;
+        border-bottom: 2px solid rgba(199,168,141,0.5);
+        padding-bottom: 10px;
+        text-align: center;
+        font-weight: bold;
+        position: relative;
+    }
+    .side-nav h4::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 2px;
+        background: linear-gradient(90deg, #c7a88d, #b39274);
+        border-radius: 1px;
+    }
+    .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .nav-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        color: #5c4b3c;
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-family: 'FangSongCustom', serif;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.6);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .nav-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 3px;
+        background: #c7a88d;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+    .nav-item:hover {
+        background: linear-gradient(135deg, rgba(199,168,141,0.2), rgba(179,146,116,0.2));
+        transform: translateX(5px);
+        box-shadow: 0 3px 10px rgba(199,168,141,0.2);
+    }
+    .nav-item:hover::before {
+        transform: translateX(0);
+    }
+    .nav-text {
+        flex: 1;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .nav-item.active {
+        background: linear-gradient(135deg, #c7a88d, #b39274);
+        color: white;
+        box-shadow: 0 4px 15px rgba(199,168,141,0.3);
+    }
+    .nav-item.active::before {
+        background: white;
+        transform: translateX(0);
+    }
+    .side-nav::-webkit-scrollbar {
+        width: 6px;
+    }
+    .side-nav::-webkit-scrollbar-track {
+        background: rgba(199,168,141,0.1);
+        border-radius: 3px;
+    }
+    .side-nav::-webkit-scrollbar-thumb {
+        background: rgba(199,168,141,0.5);
+        border-radius: 3px;
+    }
+    .side-nav::-webkit-scrollbar-thumb:hover {
+        background: rgba(199,168,141,0.7);
+    }
+
+    /* 评论区（无修改） */
+    .comment-section {
+        margin-top: 50px;
+        background: rgba(255,250,245,0.85);
+        backdrop-filter: blur(8px);
+        border-radius: 22px;
+        padding: 30px 35px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+    }
+    .comment-section h3 {
+        font-family: 'FangSongCustom', serif;
+        font-size: 1.5rem;
+        color: #5c4b3c;
+        margin-bottom: 20px;
+    }
+    .comment-form textarea {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #e0d3c5;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.8);
+        font-size: 1rem;
+        margin-bottom: 10px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+    .comment-form button {
+        background: #c7a88d;
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 30px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background 0.2s;
+    }
+    .comment-form button:hover { background: #b39274; }
+    .comment-list {
+        margin-top: 25px;
+    }
+    .comment-item {
+        background: rgba(255,255,255,0.6);
+        padding: 15px 18px;
+        border-radius: 16px;
+        margin-bottom: 12px;
+    }
+    .comment-meta {
+        font-size: 0.85rem;
+        color: #b8a99a;
+        margin-bottom: 5px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .comment-text {
+        color: #3a2a2a;
+        line-height: 1.6;
+    }
+    .author-badge {
+        background: #c7a88d;
+        color: white;
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: 8px;
+    }
+
+    /* 回到顶部按钮 */
+    .back-to-top {
+        position: fixed;
+        bottom: 30px;
+        right: 270px;
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #c7a88d, #b39274);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(199,168,141,0.3);
+        transition: all 0.3s ease;
+        opacity: 0;
+        visibility: hidden;
+        z-index: 600;
+    }
+    .back-to-top:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(199,168,141,0.4);
+    }
+    .back-to-top.show {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    @media (max-width: 800px) {
+        .side-nav { display: none; }
+        .detail-wrapper { max-width: 100%; }
+        .detail-card { padding: 30px 25px; }
+        .back-to-top { right: 20px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-wrapper">
+    <a href="{{ url_for('log.log_list_by_category', category=log.category) }}" class="back-link">← 返回 {{ log.category }} 列表</a>
+
+    {% if headings %}
+    <nav class="side-nav" id="sideNav">
+        <h4>文章导航</h4>
+        <div class="nav-list">
+            {% for h in headings %}
+            <a href="javascript:scrollToHeading('{{ h.anchor }}')" class="nav-item" data-level="{{ h.level }}">
+                <span class="nav-text">{{ h.text }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </nav>
+    {% endif %}
+
+    <article class="detail-card">
+        <h1 class="detail-title">{{ log.title }}</h1>
+        <div class="detail-meta">
+            <span>{{ log.created_time }}</span>
+        </div>
+        <div class="detail-content" id="detail-html">
+            {{ log.content | safe }}
+        </div>
+    </article>
+
+    <!-- 评论区块 -->
+    <div class="comment-section">
+        <h3>评论</h3>
+        <form class="comment-form" method="POST" action="{{ url_for('log.add_comment', log_id=log.id) }}">
+            <textarea name="comment" rows="3" placeholder="写下你的想法..." required></textarea>
+            <button type="submit">发表评论</button>
+        </form>
+        {% if comments %}
+        <div class="comment-list">
+            {% for c in comments %}
+            <div class="comment-item">
+                <div class="comment-meta">
+                    <span>{{ c.time }}</span>
+                    {% if c.is_author %}<span class="author-badge">作者</span>{% endif %}
+                </div>
+                <div class="comment-text">{{ c.text }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 调试：检查标题提取
+    const headingsData = {{ headings | tojson }};
+    console.log('Headings from server:', headingsData);
+    console.log('Content HTML:', document.getElementById('detail-html').innerHTML);
+
+    // 为内容区标题动态添加 id（匹配后端生成的 anchor）
+    const container = document.getElementById('detail-html');
+    if(container) {
+        const tags = container.querySelectorAll('h1,h2');
+        console.log('Found H1/H2 tags:', tags);
+
+        if (headingsData.length > 0) {
+            for(let i=0; i < Math.min(tags.length, headingsData.length); i++) {
+                tags[i].id = headingsData[i].anchor;
+                console.log(`Set ID: ${tags[i].tagName} -> ${headingsData[i].anchor}`);
+            }
+        } else {
+            console.log('No headings found - checking why...');
+            const allTags = container.querySelectorAll('h1,h2,h3,h4,h5,h6');
+            console.log('All headings in content:', allTags);
+        }
+    }
+
+    // 高亮当前阅读位置的标题
+    function updateActiveHeading() {
+        const headings = document.querySelectorAll('.detail-content h1, .detail-content h2');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        let currentHeading = null;
+        const headerOffset = 150; // 标题偏移量
+        let minDistance = Infinity;
+
+        // 找到最接近视口顶部的标题
+        for (const heading of headings) {
+            const rect = heading.getBoundingClientRect();
+            const distance = Math.abs(rect.top);
+            if (distance < minDistance && rect.top <= headerOffset) {
+                minDistance = distance;
+                currentHeading = heading;
+            }
+        }
+
+        navItems.forEach(item => {
+            item.classList.remove('active');
+        });
+
+        if (currentHeading) {
+            const activeItem = document.querySelector(`.nav-item[href="#${currentHeading.id}"]`);
+            if (activeItem) {
+                activeItem.classList.add('active');
+                // 滚动到可见区域
+                const nav = document.querySelector('.side-nav');
+                const navRect = nav.getBoundingClientRect();
+                const itemRect = activeItem.getBoundingClientRect();
+
+                if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
+                    activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+    }
+
+    // 监听滚动事件 - 使用节流优化性能
+    let ticking = false;
+    function requestTick() {
+        if (!ticking) {
+            window.requestAnimationFrame(updateActiveHeading);
+            ticking = true;
+            setTimeout(() => { ticking = false; }, 100);
+        }
+    }
+
+    window.addEventListener('scroll', requestTick);
+
+    function scrollToHeading(anchor) {
+        const el = document.getElementById(anchor);
+        if(el) {
+            const headerOffset = 150;
+            const elementPosition = el.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+            window.scrollTo({
+                top: offsetPosition,
+                behavior: 'smooth'
+            });
+
+            // 添加高亮效果
+            el.style.background = 'rgba(199,168,141,0.3)';
+            el.style.transition = 'background 0.3s ease';
+
+            // 添加小标签样式
+            const originalPadding = el.style.padding;
+            el.style.padding = '10px 15px';
+
+            setTimeout(() => {
+                el.style.background = '';
+                el.style.padding = originalPadding;
+            }, 3000);
+        }
+    }
+
+    // 初始化时更新一次
+    updateActiveHeading();
+
+    // 回到顶部功能
+    function scrollToTop() {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    }
+
+    // 显示/隐藏回到顶部按钮
+    window.addEventListener('scroll', function() {
+        const backToTop = document.getElementById('backToTop');
+        if (window.pageYOffset > 300) {
+            backToTop.classList.add('show');
+        } else {
+            backToTop.classList.remove('show');
+        }
+    });
+
+    // 删除确认弹窗（使用你已有的 modal 系统或简单 confirm）
+    function confirmDelete(logId) {
+        if(confirm('确定要删除这篇日志吗？')) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/log/' + logId + '/delete';
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
+{% endblock %}

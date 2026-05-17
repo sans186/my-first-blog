@@ -1,0 +1,104 @@
+/*
+ * Typography Styles
+ * 文字排版相关样式
+ */
+
+/* 自定义仿宋体 */
+@font-face {
+    font-family: 'FangSongCustom';
+    src: url("{{ url_for('static', filename='fonts/仿宋_常规.ttf') }}") format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* 👇 小标题大小调节参数：直接改这个数字即可（1.8rem=默认大小） */
+:root {
+    --subtitle-size: 1.8rem;
+}
+
+/* 正文样式 */
+.detail-content {
+    font-family: 'FangSongCustom', serif;
+    font-size: 1.125rem; /* 略微增大字体，优化阅读体验 */
+    line-height: 1.8;
+    color: #3a2a2a;
+    letter-spacing: 0.02em; /* 减少字间距，让44字符显示更好 */
+}
+
+/* 段落样式 */
+.detail-content p {
+    text-indent: 2em;
+    margin-bottom: 1.2em;
+    text-align: justify;
+    line-height: 1.8;
+}
+
+/* 调整段落间距 - 段落之间不要空行 */
+.detail-content p + p {
+    margin-top: 0;
+}
+
+/* 标题样式 */
+.detail-content h1 {
+    font-family: 'FangSongCustom', serif;
+    font-size: var(--subtitle-size); /* 大小可调 */
+    color: #5c4b3c;
+    font-weight: bold;
+    line-height: 1.4;
+    /* 美化装饰线条 */
+    padding: 0.3em 0.5em;
+    border-left: 5px solid #c7a88d;
+    border-bottom: 2px solid rgba(199,168,141,0.3);
+    margin: 1.8em 0 1em;
+}
+
+.detail-content h2 {
+    font-family: 'FangSongCustom', serif;
+    font-size: calc(var(--subtitle-size) * 0.9); /* 大小可调 */
+    color: #5c4b3c;
+    font-weight: bold;
+    line-height: 1.4;
+    /* 美化装饰线条 */
+    padding: 0.3em 0.5em;
+    border-left: 4px solid #c7a88d;
+    border-bottom: 1px solid rgba(199,168,141,0.3);
+    margin: 1.5em 0 0.8em;
+}
+
+.detail-content h3 {
+    font-family: 'FangSongCustom', serif;
+    font-size: calc(var(--subtitle-size) * 0.8);
+    color: #5c4b3c;
+    font-weight: bold;
+    margin: 1.2em 0 0.6em;
+}
+
+.detail-content h4,
+.detail-content h5,
+.detail-content h6 {
+    font-family: 'FangSongCustom', serif;
+    font-size: calc(var(--subtitle-size) * 0.7);
+    color: #5c4b3c;
+    font-weight: bold;
+    margin: 1em 0 0.5em;
+}
+
+/* 列表样式 */
+.detail-content ul,
+.detail-content ol {
+    padding-left: 1.8em;
+    margin-bottom: 0.8em;
+}
+
+.detail-content li {
+    margin-bottom: 0.3em;
+}
+
+/* 强调和斜体 */
+.detail-content strong {
+    font-weight: bold;
+}
+
+.detail-content em {
+    font-style: italic;
+}

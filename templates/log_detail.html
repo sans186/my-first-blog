@@ -2,218 +2,60 @@
 {% block body_class %}page-detail{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <style>
-    <style>
-    /* 自定义仿宋体 */
-    @font-face {
-        font-family: 'FangSongCustom';
-        src: url("{{ url_for('static', filename='fonts/仿宋_常规.ttf') }}") format('truetype');
-        font-weight: normal; font-style: normal;
-    }
+/* 自定义代码高亮样式 */
+.hljs {
+    background: #2d2d2d !important;
+    border-radius: 12px !important;
+    padding: 1.5em !important;
+    margin: 2em 0 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    font-size: 0.95em !important;
+    line-height: 1.6 !important;
+}
 
-    /* 👇 小标题大小调节参数：直接改这个数字即可（1.8rem=默认大小） */
-    :root {
-        --subtitle-size: 1.8rem;
-    }
+/* 代码块标题样式 */
+.detail-content pre::before {
+    content: attr(data-language);
+    position: absolute;
+    top: -12px;
+    left: 15px;
+    background: #c7a88d;
+    color: white;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 0.8em;
+    font-family: 'FangSongCustom', serif;
+}
 
-    .detail-wrapper {
-        max-width: 50%;
-        margin: 90px auto 50px;
-        padding: 0 20px;
-    }
-    .back-link {
-        color: #c7a88d;
-        text-decoration: none;
-        font-size: 1rem;
-        display: inline-block;
-        margin-bottom: 20px;
-        transition: all 0.2s;
-    }
-    .back-link:hover {
-        color: #b39274;
-        transform: translateX(-3px);
-    }
-    .detail-card {
-        background: rgba(255,250,245,0.92);
-        backdrop-filter: blur(10px);
-        border-radius: 28px;
-        padding: 45px 50px;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.06);
-        border: 1px solid rgba(220,200,180,0.3);
-        position: relative;
-    }
-    .detail-title {
-        font-family: 'FangSongCustom', serif;
-        font-size: 2.4rem;
-        color: #5c4b3c;
-        margin-bottom: 10px;
-        line-height: 1.3;
-        text-align: center;
-    }
-    .detail-meta {
-        font-size: 0.9rem;
-        color: #b8a99a;
-        margin-bottom: 30px;
-        padding-bottom: 15px;
-        border-bottom: 1px solid rgba(199,168,141,0.3);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
+/* 代码块内联样式 */
+.detail-content pre code {
+    background: transparent !important;
+    padding: 0 !important;
+    color: #f1f1f1 !important;
+}
 
-    /* 核心：正文样式 + 首行空两格 + 正常1行空行 */
-    .detail-content {
-        font-family: 'FangSongCustom', serif;
-        font-size: 1.1rem;
-        line-height: 1.8;
-        color: #3a2a2a;
-        letter-spacing: 0.5px;
-    }
-    /* 段落首行缩进2格 + 标准间距 */
-    .detail-content p {
-        text-indent: 2em;
-        margin-bottom: 1.0em;
-        text-align: justify;
-    }
+/* 优化代码块滚动条 */
+.hljs::-webkit-scrollbar {
+    height: 8px;
+}
 
-    /* 👇 一号字体小标题：可调节大小 + 美化线条 + 明显区分正文 */
-    .detail-content h2 {
-        font-family: 'FangSongCustom', serif;
-        font-size: var(--subtitle-size); /* 大小可调 */
-        color: #5c4b3c;
-        font-weight: bold;
-        line-height: 1.4;
-        /* 美化装饰线条 */
-        padding: 0.3em 0.5em;
-        border-left: 5px solid #c7a88d;
-        border-bottom: 2px solid rgba(199,168,141,0.3);
-        margin: 1.8em 0 1em;
-    }
+.hljs::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
 
-    .detail-content img {
-        max-width: 100%;
-        height: auto;
-        border-radius: 14px;
-        margin: 20px 0;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-    .detail-content ul, .detail-content ol {
-        padding-left: 1.5em;
-        margin-bottom: 1.2em;
-    }
+.hljs::-webkit-scrollbar-thumb {
+    background: rgba(199, 168, 141, 0.5);
+    border-radius: 4px;
+}
 
-    /* 右侧目录导航（美化小标题） */
-    .side-nav {
-        position: fixed;
-        right: 20px;
-        top: 140px;
-        width: 200px;
-        background: rgba(255,250,245,0.9);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        padding: 20px 15px;
-        box-shadow: 0 8px 25px rgba(0,0,0,0.05);
-        border: 1px solid rgba(220,200,180,0.3);
-        z-index: 500;
-        max-height: calc(100vh - 200px);
-        overflow-y: auto;
-    }
-    .side-nav h4 {
-        font-family: 'FangSongCustom', serif;
-        font-size: 1.1rem;
-        color: #5c4b3c;
-        margin-bottom: 12px;
-        border-bottom: 1px solid rgba(199,168,141,0.4);
-        padding-bottom: 6px;
-        text-align: center;
-    }
-    .side-nav a {
-        display: block;
-        padding: 8px 10px;
-        color: #7a6858;
-        text-decoration: none;
-        font-size: 0.95rem;
-        font-family: 'FangSongCustom', serif;
-        border-radius: 8px;
-        margin-bottom: 4px;
-        transition: all 0.2s ease;
-    }
-    .side-nav a:hover {
-        color: #fff;
-        background: #c7a88d;
-        padding-left: 15px;
-    }
-
-    /* 评论区（无修改） */
-    .comment-section {
-        margin-top: 50px;
-        background: rgba(255,250,245,0.85);
-        backdrop-filter: blur(8px);
-        border-radius: 22px;
-        padding: 30px 35px;
-        box-shadow: 0 15px 35px rgba(0,0,0,0.05);
-    }
-    .comment-section h3 {
-        font-family: 'FangSongCustom', serif;
-        font-size: 1.5rem;
-        color: #5c4b3c;
-        margin-bottom: 20px;
-    }
-    .comment-form textarea {
-        width: 100%;
-        padding: 14px;
-        border: 1px solid #e0d3c5;
-        border-radius: 16px;
-        background: rgba(255,255,255,0.8);
-        font-size: 1rem;
-        margin-bottom: 10px;
-        resize: vertical;
-        line-height: 1.6;
-    }
-    .comment-form button {
-        background: #c7a88d;
-        color: white;
-        border: none;
-        padding: 10px 25px;
-        border-radius: 30px;
-        cursor: pointer;
-        font-weight: bold;
-        transition: background 0.2s;
-    }
-    .comment-form button:hover { background: #b39274; }
-    .comment-list {
-        margin-top: 25px;
-    }
-    .comment-item {
-        background: rgba(255,255,255,0.6);
-        padding: 15px 18px;
-        border-radius: 16px;
-        margin-bottom: 12px;
-    }
-    .comment-meta {
-        font-size: 0.85rem;
-        color: #b8a99a;
-        margin-bottom: 5px;
-        display: flex;
-        justify-content: space-between;
-    }
-    .comment-text {
-        color: #3a2a2a;
-        line-height: 1.6;
-    }
-    .author-badge {
-        background: #c7a88d;
-        color: white;
-        font-size: 0.7rem;
-        padding: 2px 8px;
-        border-radius: 10px;
-        margin-left: 8px;
-    }
-    @media (max-width: 800px) {
-        .side-nav { display: none; }
-        .detail-wrapper { max-width: 100%; }
-        .detail-card { padding: 30px 25px; }
-    }
+.hljs::-webkit-scrollbar-thumb:hover {
+    background: rgba(199, 168, 141, 0.7);
+}
 </style>
 {% endblock %}
 
@@ -223,10 +65,14 @@
 
     {% if headings %}
     <nav class="side-nav" id="sideNav">
-        <h4>目录</h4>
-        {% for h in headings %}
-        <a href="javascript:scrollToHeading('{{ h.anchor }}')">{{ h.text }}</a>
-        {% endfor %}
+        <h4>文章导航</h4>
+        <div class="nav-list">
+            {% for h in headings %}
+            <a href="javascript:scrollToHeading('{{ h.anchor }}')" class="nav-item" data-level="{{ h.level }}">
+                <span class="nav-text">{{ h.text }}</span>
+            </a>
+            {% endfor %}
+        </div>
     </nav>
     {% endif %}
 
@@ -234,6 +80,12 @@
         <h1 class="detail-title">{{ log.title }}</h1>
         <div class="detail-meta">
             <span>{{ log.created_time }}</span>
+            {% if session.get('admin_logged_in') %}
+            <div class="detail-admin-actions">
+                <a href="{{ url_for('log.edit_log', log_id=log.id) }}" class="edit-btn">编辑</a>
+                <button class="delete-btn" onclick="confirmDelete({{ log.id }})">删除</button>
+            </div>
+            {% endif %}
         </div>
         <div class="detail-content" id="detail-html">
             {{ log.content | safe }}
@@ -262,24 +114,181 @@
         {% endif %}
     </div>
 </div>
+
+<!-- 回到顶部按钮 -->
+<div class="back-to-top" id="backToTop" onclick="scrollToTop()">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 15l-6-6-6 6"/>
+    </svg>
+</div>
 {% endblock %}
 
 {% block extra_js %}
+<!-- 引入highlight.js库 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/html.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+
 <script>
+    // 初始化代码高亮
+    hljs.configure({
+        languages: ['python', 'javascript', 'css', 'html', 'sql', 'bash', 'json', 'java'],
+        ignoreUnescapedHTML: true,
+        cssSelector: 'pre code'
+    });
+
+    // 应用高亮
+    document.addEventListener('DOMContentLoaded', function() {
+        const codeBlocks = document.querySelectorAll('pre code');
+        codeBlocks.forEach(block => {
+            // 从 class 中提取语言名（格式：language-xxx）
+            let language = 'text';
+            const classAttr = block.getAttribute('class') || '';
+            const langMatch = classAttr.match(/language-(\w+)/);
+            if (langMatch) {
+                language = langMatch[1];
+            }
+
+            // 设置pre标签的data-language属性用于CSS语言标签
+            const pre = block.closest('pre');
+            pre.setAttribute('data-language', language.toUpperCase());
+
+            // 应用高亮
+            hljs.highlightElement(block);
+
+            // 水平滚动
+            if (block.scrollWidth > block.parentElement.offsetWidth) {
+                pre.style.overflowX = 'auto';
+            }
+        });
+    });
+
+    // 调试：检查标题提取
+    const headingsData = {{ headings | tojson }};
+    console.log('Headings from server:', headingsData);
+    console.log('Content HTML:', document.getElementById('detail-html').innerHTML);
+
     // 为内容区标题动态添加 id（匹配后端生成的 anchor）
     const container = document.getElementById('detail-html');
     if(container) {
-        const tags = container.querySelectorAll('h1,h2,h3,h4,h5,h6');
-        const headings = {{ headings | tojson }};
-        for(let i=0; i < Math.min(tags.length, headings.length); i++) {
-            tags[i].id = headings[i].anchor;
+        const tags = container.querySelectorAll('h1,h2');
+        console.log('Found H1/H2 tags:', tags);
+
+        if (headingsData.length > 0) {
+            for(let i=0; i < Math.min(tags.length, headingsData.length); i++) {
+                tags[i].id = headingsData[i].anchor;
+                console.log(`Set ID: ${tags[i].tagName} -> ${headingsData[i].anchor}`);
+            }
+        } else {
+            console.log('No headings found - checking why...');
+            const allTags = container.querySelectorAll('h1,h2,h3,h4,h5,h6');
+            console.log('All headings in content:', allTags);
         }
     }
 
+    // 高亮当前阅读位置的标题
+    function updateActiveHeading() {
+        const headings = document.querySelectorAll('.detail-content h1, .detail-content h2');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        let currentHeading = null;
+        const headerOffset = 150; // 标题偏移量
+        let minDistance = Infinity;
+
+        // 找到最接近视口顶部的标题
+        for (const heading of headings) {
+            const rect = heading.getBoundingClientRect();
+            const distance = Math.abs(rect.top);
+            if (distance < minDistance && rect.top <= headerOffset) {
+                minDistance = distance;
+                currentHeading = heading;
+            }
+        }
+
+        navItems.forEach(item => {
+            item.classList.remove('active');
+        });
+
+        if (currentHeading) {
+            const activeItem = document.querySelector(`.nav-item[href="#${currentHeading.id}"]`);
+            if (activeItem) {
+                activeItem.classList.add('active');
+                // 滚动到可见区域
+                const nav = document.querySelector('.side-nav');
+                const navRect = nav.getBoundingClientRect();
+                const itemRect = activeItem.getBoundingClientRect();
+
+                if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
+                    activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+    }
+
+    // 监听滚动事件 - 使用节流优化性能
+    let ticking = false;
+    function requestTick() {
+        if (!ticking) {
+            window.requestAnimationFrame(updateActiveHeading);
+            ticking = true;
+            setTimeout(() => { ticking = false; }, 100);
+        }
+    }
+
+    window.addEventListener('scroll', requestTick);
+
     function scrollToHeading(anchor) {
         const el = document.getElementById(anchor);
-        if(el) el.scrollIntoView({ behavior: 'smooth' });
+        if(el) {
+            const headerOffset = 150;
+            const elementPosition = el.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+            window.scrollTo({
+                top: offsetPosition,
+                behavior: 'smooth'
+            });
+
+            // 添加高亮效果
+            el.style.background = 'rgba(199,168,141,0.3)';
+            el.style.transition = 'background 0.3s ease';
+
+            // 添加小标签样式
+            const originalPadding = el.style.padding;
+            el.style.padding = '10px 15px';
+
+            setTimeout(() => {
+                el.style.background = '';
+                el.style.padding = originalPadding;
+            }, 3000);
+        }
     }
+
+    // 回到顶部功能
+    function scrollToTop() {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    }
+
+    // 显示/隐藏回到顶部按钮
+    window.addEventListener('scroll', function() {
+        const backToTop = document.getElementById('backToTop');
+        if (window.pageYOffset > 300) {
+            backToTop.classList.add('show');
+        } else {
+            backToTop.classList.remove('show');
+        }
+    });
+
+    // 初始化时更新一次
+    updateActiveHeading();
 
     // 删除确认弹窗（使用你已有的 modal 系统或简单 confirm）
     function confirmDelete(logId) {
