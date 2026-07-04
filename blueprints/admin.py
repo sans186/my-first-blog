@@ -1,6 +1,7 @@
 import os, json
 from flask import Blueprint, jsonify,render_template, request, redirect, url_for, session, flash, current_app
 from functools import wraps
+from blueprints.log import read_comments, write_comments
 
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/manager')
@@ -53,6 +54,7 @@ def load_site_config():
         "rain": False,
         "snow": False
     })
+    config.setdefault('log_theme', 'dark')
     return config
 
 def save_site_config(config):
@@ -87,7 +89,25 @@ def logout():
 @admin_bp.route('/')
 @login_required
 def dashboard():
-    return render_template('admin/dashboard.html')
+    logs = read_logs()
+    logs_count = len(logs)
+    comments_count = 0
+    comments_dir = os.path.join(current_app.root_path, 'data', 'comments')
+    if os.path.isdir(comments_dir):
+        for fname in os.listdir(comments_dir):
+            if fname.endswith('.json'):
+                try:
+                    with open(os.path.join(comments_dir, fname), 'r', encoding='utf-8') as f:
+                        comments_count += len(json.load(f))
+                except:
+                    pass
+    images_dir = os.path.join(current_app.static_folder, 'images')
+    videos_dir = os.path.join(current_app.static_folder, 'videos')
+    bg_count = 0
+    for d in [images_dir, videos_dir]:
+        if os.path.isdir(d):
+            bg_count += len([f for f in os.listdir(d) if f.endswith(('.png','.mp4'))])
+    return render_template('admin/dashboard.html', logs_count=logs_count, comments_count=comments_count, bg_count=bg_count)
 
 @admin_bp.route('/edit_about', methods=['GET', 'POST'])
 @login_required
@@ -221,6 +241,29 @@ def delete_log(log_id):
     write_logs(logs)
     flash('日志已删除', 'success')
     return redirect(url_for('admin.manage_logs'))
+
+# ===== 评论管理 =====
+@admin_bp.route('/manage_comments/<int:log_id>', methods=['GET', 'POST'])
+@login_required
+def manage_comments(log_id):
+    logs = read_logs()
+    log = next((item for item in logs if item.get('id') == log_id), None)
+    if log is None:
+        flash('日志不存在', 'error')
+        return redirect(url_for('admin.manage_logs'))
+
+    comments = read_comments(log_id)
+    # 评论按时间倒序显示（最新的在前），并携带原始索引用于删除
+    comments_with_index = []
+    for idx in range(len(comments) - 1, -1, -1):
+        comments_with_index.append({
+            'index': idx,
+            'time': comments[idx]['time'],
+            'text': comments[idx]['text'],
+            'is_author': comments[idx].get('is_author', False)
+        })
+
+    return render_template('admin/manage_comments.html', log=log, comments=comments_with_index)
 
 @admin_bp.route('/upload_secondary', methods=['POST'])
 @login_required
@@ -385,34 +428,12 @@ def effects():
         except ValueError:
             effects['weather_probability'] = 0.25
         config['effects'] = effects
+        config['log_theme'] = request.form.get('log_theme', 'dark')
         save_site_config(config)
         flash('特效设置已更新', 'success')
         return redirect(url_for('admin.effects'))
 
-    return render_template('admin/effects.html', effects=effects)
+    log_theme = config.get('log_theme', 'dark')
+    return render_template('admin/effects.html', effects=effects, log_theme=log_theme)
 
 
-@admin_bp.route('/typography', methods=['GET', 'POST'])
-@login_required
-def typography():
-    config = load_site_config()
-    typo = config.get('typography', {})
-    # 设置默认值
-    typo.setdefault('font_family', "Georgia, 'Times New Roman', serif")
-    typo.setdefault('font_color', '#f0e0e0')
-    typo.setdefault('heading_color', '#ff6fa7')
-    typo.setdefault('font_size', '16px')
-    typo.setdefault('line_height', '1.8')
-
-    if request.method == 'POST':
-        typo['font_family'] = request.form.get('font_family', '')
-        typo['font_color'] = request.form.get('font_color', '#f0e0e0')
-        typo['heading_color'] = request.form.get('heading_color', '#ff6fa7')
-        typo['font_size'] = request.form.get('font_size', '16px')
-        typo['line_height'] = request.form.get('line_height', '1.8')
-        config['typography'] = typo
-        save_site_config(config)
-        flash('字体设置已保存', 'success')
-        return redirect(url_for('admin.typography'))
-
-    return render_template('admin/typography.html', typography=typo)

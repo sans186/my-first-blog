@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}仪表盘{% endblock %} - 管理后台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    {% block extra_css %}{% endblock %}
+    <script>
+        window.EFFECTS_CONFIG = {{ effects_config|tojson }};
+    </script>
+</head>
+<body>
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="logo-text">sans</div>
+                <div class="logo-sub">管理后台</div>
+            </div>
+            <nav class="admin-nav">
+                <a href="{{ url_for('admin.dashboard') }}" class="{% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <span class="admin-nav-icon">&#x1F4CA;</span> 仪表盘
+                </a>
+                <a href="{{ url_for('admin.manage_logs') }}" class="{% if request.endpoint in ('admin.manage_logs', 'admin.manage_comments') %}active{% endif %}">
+                    <span class="admin-nav-icon">&#x1F4DD;</span> 日志管理
+                </a>
+                <a href="{{ url_for('admin.bg_manager') }}" class="{% if request.endpoint == 'admin.bg_manager' %}active{% endif %}">
+                    <span class="admin-nav-icon">&#x1F5BC;</span> 背景管理
+                </a>
+                <a href="{{ url_for('admin.effects') }}" class="{% if request.endpoint == 'admin.effects' %}active{% endif %}">
+                    <span class="admin-nav-icon">&#x2728;</span> 特效设置
+                </a>
+                <a href="{{ url_for('admin.edit_about') }}" class="{% if request.endpoint == 'admin.edit_about' %}active{% endif %}">
+                    <span class="admin-nav-icon">&#x1F464;</span> 关于页面
+                </a>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <a href="{{ url_for('admin.logout') }}">&#x2190; 退出登录</a>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <div class="admin-topbar">
+                <h1>{% block page_title %}仪表盘{% endblock %}</h1>
+                <div class="admin-topbar-actions">
+                    <a href="/" class="btn-home">&#x2190; 回到首页</a>
+                </div>
+            </div>
+            <div class="admin-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {% block admin_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

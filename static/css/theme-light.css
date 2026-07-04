@@ -1,0 +1,78 @@
+/*
+ * Light Theme for Log Detail
+ * 浅色清新风格
+ */
+
+/* 代码块容器 — 浅灰背景 */
+.detail-content .codehilite {
+    background: #f7f6f3;
+    border: 1px solid #e3e2e0;
+}
+
+.detail-content .codehilite pre {
+    background: transparent;
+    padding: 16px 20px;
+    border: none;
+    color: #24292f;
+}
+
+.detail-content .codehilite pre code {
+    color: #24292f;
+    background: transparent;
+    border: none;
+}
+
+/* 传统代码块 — 浅灰背景 */
+.detail-content pre:not(.codehilite pre) {
+    background: #f7f6f3;
+    border: 1px solid #e3e2e0;
+    color: #24292f;
+}
+
+.detail-content pre:not(.codehilite pre) code {
+    color: #24292f;
+    background: transparent;
+    border: none;
+}
+
+/* 代码块语言标签 */
+.detail-content .codehilite pre[data-language]::before,
+.detail-content > pre[data-language]::before {
+    color: #8b949e;
+}
+
+/* 复制按钮 — 浅色 */
+.code-block-header {
+    background: #f0efec;
+    border: 1px solid #e3e2e0;
+    border-bottom: none;
+}
+
+.copy-btn {
+    color: #6b6b6b;
+}
+
+.copy-btn:hover {
+    color: #37352f;
+}
+
+/* 行内代码 */
+.detail-content code:not(pre code) {
+    background: rgba(135,131,120,0.15);
+    color: #eb5757;
+}
+
+/* 引用块 */
+.detail-content blockquote {
+    border-left-color: #e3e2e0;
+    color: #6b6b6b;
+}
+
+/* 表格 */
+.detail-content th {
+    background-color: #f7f6f3;
+}
+
+.detail-content th, .detail-content td {
+    border-color: #e3e2e0;
+}

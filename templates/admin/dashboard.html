@@ -1,16 +1,28 @@
-{% extends "base.html" %}
-{% block body_class %}page-admin{% endblock %}
-{% block content %}
-<div class="admin-dashboard">
-    <h1>管理面板</h1>
-    <ul>
-        <li><a href="{{ url_for('admin.edit_about') }}">编辑“关于我”文字</a></li>
-        <li><a href="{{ url_for('admin.bg_manager') }}">管理背景图片</a></li>
-        <li><a href="{{ url_for('admin.manage_logs') }}">管理日志</a></li>
-        <li><a href="{{ url_for('admin.effects') }}">特效设置</a></li>
-        <li><a href="{{ url_for('admin.typography') }}">字体与颜色管理</a></li>
-        <li><a href="{{ url_for('admin.logout') }}">退出登录</a></li>
-        <li><a href="/">回到首页</a></li>
-    </ul>
+{% extends "admin/admin_base.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+{% block admin_content %}
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ logs_count }}</div>
+        <div class="stat-label">日志总数</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ comments_count }}</div>
+        <div class="stat-label">评论总数</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ bg_count }}</div>
+        <div class="stat-label">背景资源</div>
+    </div>
+</div>
+
+<div class="admin-card">
+    <h2>快捷操作</h2>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <a href="{{ url_for('log.new_log') }}" class="admin-btn admin-btn-primary">+ 新建日志</a>
+        <a href="{{ url_for('admin.manage_logs') }}" class="admin-btn admin-btn-primary" style="background:#b39274;">管理日志</a>
+        <a href="{{ url_for('admin.bg_manager') }}" class="admin-btn admin-btn-primary" style="background:#a08870;">背景管理</a>
+    </div>
 </div>
 {% endblock %}

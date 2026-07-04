@@ -3,60 +3,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <style>
-/* 自定义代码高亮样式 */
-.hljs {
-    background: #2d2d2d !important;
-    border-radius: 12px !important;
-    padding: 1.5em !important;
-    margin: 2em 0 !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    font-size: 0.95em !important;
-    line-height: 1.6 !important;
-}
-
-/* 代码块标题样式 */
-.detail-content pre::before {
-    content: attr(data-language);
-    position: absolute;
-    top: -12px;
-    left: 15px;
-    background: #c7a88d;
-    color: white;
-    padding: 2px 10px;
-    border-radius: 4px;
-    font-size: 0.8em;
-    font-family: 'FangSongCustom', serif;
-}
-
-/* 代码块内联样式 */
-.detail-content pre code {
-    background: transparent !important;
-    padding: 0 !important;
-    color: #f1f1f1 !important;
-}
-
-/* 优化代码块滚动条 */
-.hljs::-webkit-scrollbar {
-    height: 8px;
-}
-
-.hljs::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
-
-.hljs::-webkit-scrollbar-thumb {
-    background: rgba(199, 168, 141, 0.5);
-    border-radius: 4px;
-}
-
-.hljs::-webkit-scrollbar-thumb:hover {
-    background: rgba(199, 168, 141, 0.7);
-}
+{{ pygments_css | safe }}
 </style>
+{% if log_theme == 'light' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme-light.css') }}">
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -106,6 +58,12 @@
                 <div class="comment-meta">
                     <span>{{ c.time }}</span>
                     {% if c.is_author %}<span class="author-badge">作者</span>{% endif %}
+                    {% if session.get('admin_logged_in') %}
+                    {% set comment_idx = (comments|length - 1 - loop.index0) %}
+                    <form method="POST" action="{{ url_for('log.delete_comment', log_id=log.id, comment_idx=comment_idx) }}" style="display:inline;" onsubmit="return confirm('确定删除该评论？');">
+                        <button type="submit" class="comment-admin-btn">删除</button>
+                    </form>
+                    {% endif %}
                 </div>
                 <div class="comment-text">{{ c.text }}</div>
             </div>
@@ -124,83 +82,91 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- 引入highlight.js库 -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/html.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
-
 <script>
-    // 初始化代码高亮
-    hljs.configure({
-        languages: ['python', 'javascript', 'css', 'html', 'sql', 'bash', 'json', 'java'],
-        ignoreUnescapedHTML: true,
-        cssSelector: 'pre code'
-    });
+    const headingsData = {{ headings | tojson }};
 
-    // 应用高亮
     document.addEventListener('DOMContentLoaded', function() {
-        const codeBlocks = document.querySelectorAll('pre code');
-        codeBlocks.forEach(block => {
-            // 从 class 中提取语言名（格式：language-xxx）
-            let language = 'text';
-            const classAttr = block.getAttribute('class') || '';
-            const langMatch = classAttr.match(/language-(\w+)/);
-            if (langMatch) {
-                language = langMatch[1];
-            }
+        // ========== 代码块复制按钮 ==========
+        document.querySelectorAll('.codehilite pre, .detail-content > pre').forEach(pre => {
+            // 为代码块添加复制按钮
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'relative';
 
-            // 设置pre标签的data-language属性用于CSS语言标签
-            const pre = block.closest('pre');
-            pre.setAttribute('data-language', language.toUpperCase());
+            const header = document.createElement('div');
+            header.className = 'code-block-header';
 
-            // 应用高亮
-            hljs.highlightElement(block);
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'copy-btn';
+            copyBtn.textContent = 'Copy';
 
-            // 水平滚动
-            if (block.scrollWidth > block.parentElement.offsetWidth) {
+            copyBtn.addEventListener('click', function() {
+                const code = pre.querySelector('code') || pre;
+                const text = code.textContent || code.innerText || '';
+
+                navigator.clipboard.writeText(text).then(() => {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                    }, 2000);
+                }).catch(() => {
+                    // fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                    }, 2000);
+                });
+            });
+
+            header.appendChild(copyBtn);
+
+            // 插入 header 到 pre 前面
+            pre.parentNode.insertBefore(header, pre);
+            pre.classList.add('has-copy-header');
+
+            // 检查水平滚动
+            if (pre.scrollWidth > pre.parentElement.offsetWidth) {
                 pre.style.overflowX = 'auto';
+            }
+        });
+
+        // ========== 传统代码块（无 codehilite 包裹）语言标签 ==========
+        document.querySelectorAll('.detail-content > pre:not(.codehilite pre)').forEach(pre => {
+            const code = pre.querySelector('code');
+            if (code) {
+                const classAttr = code.getAttribute('class') || '';
+                const langMatch = classAttr.match(/language-(\w+)/);
+                if (langMatch) {
+                    pre.setAttribute('data-language', langMatch[1].toUpperCase());
+                }
             }
         });
     });
 
-    // 调试：检查标题提取
-    const headingsData = {{ headings | tojson }};
-    console.log('Headings from server:', headingsData);
-    console.log('Content HTML:', document.getElementById('detail-html').innerHTML);
-
-    // 为内容区标题动态添加 id（匹配后端生成的 anchor）
+    // ========== 为 h1/h2 添加锚点 ID ==========
     const container = document.getElementById('detail-html');
-    if(container) {
+    if (container) {
         const tags = container.querySelectorAll('h1,h2');
-        console.log('Found H1/H2 tags:', tags);
-
         if (headingsData.length > 0) {
-            for(let i=0; i < Math.min(tags.length, headingsData.length); i++) {
+            for (let i = 0; i < Math.min(tags.length, headingsData.length); i++) {
                 tags[i].id = headingsData[i].anchor;
-                console.log(`Set ID: ${tags[i].tagName} -> ${headingsData[i].anchor}`);
             }
-        } else {
-            console.log('No headings found - checking why...');
-            const allTags = container.querySelectorAll('h1,h2,h3,h4,h5,h6');
-            console.log('All headings in content:', allTags);
         }
     }
 
-    // 高亮当前阅读位置的标题
+    // ========== 高亮当前阅读位置的标题 ==========
     function updateActiveHeading() {
         const headings = document.querySelectorAll('.detail-content h1, .detail-content h2');
         const navItems = document.querySelectorAll('.nav-item');
-
         let currentHeading = null;
-        const headerOffset = 150; // 标题偏移量
+        const headerOffset = 150;
         let minDistance = Infinity;
 
-        // 找到最接近视口顶部的标题
         for (const heading of headings) {
             const rect = heading.getBoundingClientRect();
             const distance = Math.abs(rect.top);
@@ -210,19 +176,15 @@
             }
         }
 
-        navItems.forEach(item => {
-            item.classList.remove('active');
-        });
+        navItems.forEach(item => item.classList.remove('active'));
 
         if (currentHeading) {
             const activeItem = document.querySelector(`.nav-item[href="#${currentHeading.id}"]`);
             if (activeItem) {
                 activeItem.classList.add('active');
-                // 滚动到可见区域
                 const nav = document.querySelector('.side-nav');
                 const navRect = nav.getBoundingClientRect();
                 const itemRect = activeItem.getBoundingClientRect();
-
                 if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
                     activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
@@ -230,7 +192,6 @@
         }
     }
 
-    // 监听滚动事件 - 使用节流优化性能
     let ticking = false;
     function requestTick() {
         if (!ticking) {
@@ -239,29 +200,20 @@
             setTimeout(() => { ticking = false; }, 100);
         }
     }
-
     window.addEventListener('scroll', requestTick);
 
     function scrollToHeading(anchor) {
         const el = document.getElementById(anchor);
-        if(el) {
+        if (el) {
             const headerOffset = 150;
             const elementPosition = el.getBoundingClientRect().top;
             const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
 
-            window.scrollTo({
-                top: offsetPosition,
-                behavior: 'smooth'
-            });
-
-            // 添加高亮效果
             el.style.background = 'rgba(199,168,141,0.3)';
             el.style.transition = 'background 0.3s ease';
-
-            // 添加小标签样式
             const originalPadding = el.style.padding;
             el.style.padding = '10px 15px';
-
             setTimeout(() => {
                 el.style.background = '';
                 el.style.padding = originalPadding;
@@ -269,30 +221,19 @@
         }
     }
 
-    // 回到顶部功能
     function scrollToTop() {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // 显示/隐藏回到顶部按钮
     window.addEventListener('scroll', function() {
         const backToTop = document.getElementById('backToTop');
-        if (window.pageYOffset > 300) {
-            backToTop.classList.add('show');
-        } else {
-            backToTop.classList.remove('show');
-        }
+        backToTop.classList.toggle('show', window.pageYOffset > 300);
     });
 
-    // 初始化时更新一次
     updateActiveHeading();
 
-    // 删除确认弹窗（使用你已有的 modal 系统或简单 confirm）
     function confirmDelete(logId) {
-        if(confirm('确定要删除这篇日志吗？')) {
+        if (confirm('确定要删除这篇日志吗？')) {
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = '/log/' + logId + '/delete';

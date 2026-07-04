@@ -1,31 +1,35 @@
-{% extends "base.html" %}
-{% block body_class %}page-admin{% endblock %}
-
-{% block content %}
-<div class="admin-wrapper" style="max-width:1000px; margin:50px auto; background:rgba(255,250,245,0.92); padding:30px; border-radius:20px;">
-    <h2 style="color:#5a4a3a; font-weight:400;">日志管理</h2>
-    <a href="{{ url_for('log.new_log') }}" style="display:inline-block; margin-bottom:20px; padding:8px 20px; background:#ead0c8; border-radius:8px; color:#5d4e44; text-decoration:none;">新建日志</a>
-
-    <table style="width:100%; border-collapse:collapse;">
+{% extends "admin/admin_base.html" %}
+{% block title %}日志管理{% endblock %}
+{% block page_title %}日志管理{% endblock %}
+{% block admin_content %}
+<div class="admin-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2 style="margin-bottom:0; border-left:none; padding-left:0;">日志列表 ({{ logs|length }})</h2>
+        <a href="{{ url_for('log.new_log') }}" class="admin-btn admin-btn-primary">+ 新建日志</a>
+    </div>
+    <table class="admin-table">
         <thead>
-            <tr style="border-bottom:1px solid #ddd; text-align:left;">
-                <th style="padding:10px;">ID</th>
+            <tr>
+                <th>ID</th>
                 <th>标题</th>
+                <th>分区</th>
                 <th>创建时间</th>
                 <th>操作</th>
             </tr>
         </thead>
         <tbody>
             {% for log in logs %}
-            <tr style="border-bottom:1px solid #eee;">
-                <td style="padding:10px;">{{ log.id }}</td>
+            <tr>
+                <td>{{ log.id }}</td>
                 <td>{{ log.title }}</td>
+                <td>{{ log.category }}</td>
                 <td>{{ log.created_time }}</td>
-                <td>
-                    <a href="{{ url_for('log.edit_log', log_id=log.id) }}" style="color:#8b7355;">编辑</a>
+                <td class="actions-cell">
+                    <a href="{{ url_for('log.edit_log', log_id=log.id) }}" class="admin-btn admin-btn-primary admin-btn-sm">编辑</a>
                     <form method="POST" action="{{ url_for('log.delete_log', log_id=log.id) }}" style="display:inline;" onsubmit="return confirm('确定删除？');">
-                        <button type="submit" style="background:none; border:none; color:#c44; cursor:pointer; margin-left:8px;">删除</button>
+                        <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm">删除</button>
                     </form>
+                    <a href="{{ url_for('admin.manage_comments', log_id=log.id) }}" class="admin-btn admin-btn-sm" style="background:rgba(199,168,141,0.15); color:#5c4b3c; border:none;">评论</a>
                 </td>
             </tr>
             {% endfor %}

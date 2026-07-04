@@ -49,6 +49,7 @@ def create_app():
             main_background=config.get('main_bg', 'images/main.png'),
             secondary_backgrounds=config.get('secondary_bgs', []),
             about_text=config.get('about_text', ''),
+            log_theme=config.get('log_theme', 'dark'),
             effects_config=config.get('effects', {
                 "meteor": True, "sakura": True, "rain": False, "snow": False
             })

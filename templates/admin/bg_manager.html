@@ -1,5 +1,6 @@
-{% extends "base.html" %}
-{% block body_class %}page-admin{% endblock %}
+{% extends "admin/admin_base.html" %}
+{% block title %}背景管理{% endblock %}
+{% block page_title %}背景管理{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -228,7 +229,7 @@
 </style>
 {% endblock %}
 
-{% block content %}
+{% block admin_content %}
 <div class="admin-bg-manager">
     <h2>背景资源管理</h2>
     <p class="global-hint">
@@ -330,7 +331,6 @@
         <div class="upload-status" id="upload-status"></div>
     </div>
 
-    <a href="{{ url_for('admin.dashboard') }}" class="back-link">← 返回管理面板</a>
 </div>
 
 <script>

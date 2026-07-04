@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 import bleach as html_cleaner
 import mistune
 import pygments
-from pygments.lexers import get_all_lexers
+
 
 log_bp = Blueprint('log', __name__)
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
@@ -382,7 +382,10 @@ def log_detail(log_id):
     comments = read_comments(log_id)
     comments = list(reversed(comments))
     pygments_css = get_pygments_css()
-    return render_template('log_detail.html', log=log, headings=headings, comments=comments, pygments_css=pygments_css)
+    from app import load_site_config
+    site_config = load_site_config()
+    log_theme = site_config.get('log_theme', 'dark')
+    return render_template('log_detail.html', log=log, headings=headings, comments=comments, pygments_css=pygments_css, log_theme=log_theme)
 
 @log_bp.route('/<int:log_id>/delete', methods=['POST'])
 @admin_required

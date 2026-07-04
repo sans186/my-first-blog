@@ -82,3 +82,27 @@
     border-radius: 10px;
     margin-left: 8px;
 }
+
+/* 评论管理按钮 */
+.comment-admin-btn {
+    background: none;
+    border: 1px solid #e88b8b;
+    color: #e88b8b;
+    cursor: pointer;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+}
+
+.comment-admin-btn:hover {
+    background: #e88b8b;
+    color: white;
+}
+
+/* 评论表单输入框聚焦 */
+.comment-form textarea:focus {
+    outline: none;
+    border-color: #c7a88d;
+    box-shadow: 0 0 0 3px rgba(199,168,141,0.1);
+}
