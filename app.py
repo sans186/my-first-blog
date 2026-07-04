@@ -79,7 +79,6 @@ def create_app():
         return send_from_directory(hd_dir, filename)
 
     return app
-    return app
 
 if __name__ == '__main__':
     app = create_app()
